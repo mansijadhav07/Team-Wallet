@@ -50,7 +50,7 @@ for (const [name, vp] of profiles) {
   console.log(`\n${name}`);
 
   // Logged-out landing
-  await page.goto(WEB); await page.getByRole("heading", { name: "Team Wallet", level: 1 }).waitFor();
+  await page.goto(WEB); await page.getByRole("heading", { name: /Every rupee/, level: 1 }).waitFor();
   check((await overflow()) <= 0, "auth page overflows horizontally");
   let m = await metrics();
   if (touch) { check(m.inputs.every((i) => i.fs >= 16), `auth inputs under 16px (iOS zoom): ${m.inputs.map((i) => i.fs)}`); check(m.btns.every((h) => h >= 44), `touch buttons under 44px: ${m.btns}`); }

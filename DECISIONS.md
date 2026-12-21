@@ -111,3 +111,10 @@ The brief describes a small wallet, and the hidden tests check the exact API. To
 - **Export and statement.** One-day CSV (integer paise to rupees, a leading apostrophe on any memo starting with `=`, `+`, `-` or `@` so spreadsheets do not run it as a formula, UTF-8 BOM for Excel) and a print stylesheet for a plain statement.
 - **The business id** used by receipts and the chain check is read from the login token's payload (not secret, and the server never trusts the client's copy).
 - **Not added, on purpose:** anything that would need a new API field or endpoint, because a stricter test could fail on an unexpected field.
+
+## Visual redesign (second pass)
+The owner supplied their own earlier project as the style reference. Only its public page and CSS tokens were read, no code or images were copied.
+- **Palette and surfaces:** warm paper background, navy ink, pastel "sticker" fills (sky, coral, sun, pink, gold) with 1.5px ink outlines and a soft lift shadow. Tokens live in `web/src/index.css`.
+- **Type:** Bricolage Grotesque for headings and numbers, Inter for body text (both self-hosted through fontsource, so there is no third-party font request).
+- **Motion:** floating pill navigation with a sliding active tab, morphing background blobs, a looping marquee, floating stickers, scroll-stacked step cards, counters that run when scrolled into view. All of it is switched off for people who prefer reduced motion.
+- **Kept on purpose:** standard control sizes (36px on desktop, 44px and 16px text on touch), every label and button name the tests rely on, and the API untouched. The decorative hero cards are hidden from screen readers so they cannot be mistaken for real ledger data.

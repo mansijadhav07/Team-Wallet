@@ -33,24 +33,25 @@ export function WalletPage({ onOpenLedger }: { onOpenLedger: () => void }) {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: "easeOut" }}
-        className="brand-surface rounded-xl p-5 text-primary-foreground sm:p-7"
+        className="sticker relative overflow-hidden bg-sun p-5 sm:p-7"
       >
-        <h2 id="bal" className="flex items-center gap-2 text-sm font-medium text-primary-foreground/75">
+        <div aria-hidden="true" className="animate-morph pointer-events-none absolute -top-16 -right-12 size-56 bg-gold/60" />
+        <h2 id="bal" className="relative flex items-center gap-2 font-sans text-sm font-bold">
           <Wallet className="size-4" aria-hidden="true" /> Available balance
         </h2>
-        {wallet.isPending && <Skeleton className="mt-3 h-11 w-56 bg-white/15" />}
-        {wallet.isError && <p role="alert" className="mt-3 rounded-md bg-white/15 px-3 py-2 text-sm">{messageFor(wallet.error)}</p>}
+        {wallet.isPending && <Skeleton className="mt-3 h-11 w-56 bg-ink/10" />}
+        {wallet.isError && <p role="alert" className="mt-3 rounded-md bg-white/70 px-3 py-2 text-sm">{messageFor(wallet.error)}</p>}
         {wallet.data && (
-          <p className="mt-2 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl" aria-live="polite">
+          <p className="relative mt-2 font-display text-4xl font-extrabold tracking-tight tabular-nums sm:text-6xl" aria-live="polite">
             <AnimatedNumber paise={wallet.data.balance} />
           </p>
         )}
-        <dl className="mt-5 grid gap-2 border-t border-white/15 pt-4 sm:grid-cols-3 sm:gap-6">
+        <dl className="relative mt-5 grid gap-2 border-t-[1.5px] border-[var(--line)] pt-4 sm:grid-cols-3 sm:gap-6">
           {chips.map((c) => (
             <div key={c.label} className="flex items-baseline justify-between gap-3 sm:block">
-              <dt className="text-xs text-primary-foreground/70">{c.label}</dt>
+              <dt className="text-xs font-semibold">{c.label}</dt>
               <dd className="text-sm font-semibold tabular-nums sm:mt-0.5 sm:text-base">
-                {c.value === undefined ? <Skeleton className="h-5 w-20 bg-white/15" /> : formatINR(c.value)}
+                {c.value === undefined ? <Skeleton className="h-5 w-20 bg-ink/10" /> : formatINR(c.value)}
               </dd>
             </div>
           ))}

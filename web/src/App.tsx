@@ -28,13 +28,13 @@ export function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="safe-top sticky top-0 z-20 print:hidden border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-        <div className="safe-x mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-4 sm:flex-nowrap">
-          <div className="flex items-center gap-2.5 py-3">
+      <header className="safe-top sticky top-0 z-30 px-3 pt-3 print:hidden">
+        <div className="sticker mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-3 bg-white py-1.5 pr-2 pl-3 sm:h-16 sm:flex-nowrap sm:py-0 sm:pl-4">
+          <div className="flex items-center gap-2.5 py-1.5">
             <BrandMark />
-            <p className="text-[15px] font-semibold tracking-tight">Team Wallet</p>
+            <p className="font-display text-base font-bold tracking-tight">Team Wallet</p>
           </div>
-          <nav aria-label="Main" className="order-3 -mb-px flex w-full gap-1 sm:order-none sm:ml-4 sm:w-auto sm:self-stretch">
+          <nav aria-label="Main" className="order-3 flex w-full gap-1.5 pt-1 pb-1.5 sm:order-none sm:ml-3 sm:w-auto sm:p-0">
             {(["wallet", "ledger"] as const).map((t) => (
               <button
                 key={t}
@@ -43,12 +43,12 @@ export function App() {
                 aria-current={tab === t ? "page" : undefined}
                 onClick={() => setTab(t)}
                 className={cn(
-                  "relative flex min-h-11 items-center px-3 text-sm font-medium transition-colors pointer-coarse:text-base sm:min-h-14",
-                  tab === t ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                  "relative flex min-h-11 flex-1 items-center justify-center rounded-[10px] px-4 text-sm font-bold transition-colors pointer-coarse:text-base sm:min-h-10 sm:flex-none",
+                  tab === t ? "text-ink" : "text-muted-foreground hover:text-ink",
                 )}
               >
-                {t === "wallet" ? "Wallet" : "Ledger"}
-                {tab === t && <motion.span layoutId="nav-underline" className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary" />}
+                {tab === t && <motion.span layoutId="nav-pill" transition={{ type: "spring", stiffness: 500, damping: 38 }} className="absolute inset-0 -z-0 rounded-[10px] border-[1.5px] border-[var(--line)] bg-gold" />}
+                <span className="relative">{t === "wallet" ? "Wallet" : "Ledger"}</span>
               </button>
             ))}
           </nav>
@@ -59,7 +59,7 @@ export function App() {
       </header>
 
       <main className="safe-x mx-auto w-full max-w-5xl flex-1 py-5 sm:py-8">
-        <h1 className="mb-4 text-xl font-semibold tracking-tight sm:mb-6 sm:text-2xl print:hidden">{tab === "wallet" ? "Wallet" : "Ledger"}</h1>
+        <h1 className="mb-4 text-2xl font-extrabold tracking-tight sm:mb-6 sm:text-4xl print:hidden">{tab === "wallet" ? "Wallet" : "Ledger"}</h1>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }}>
             {tab === "wallet" ? <WalletPage onOpenLedger={() => setTab("ledger")} /> : <LedgerPage />}
@@ -67,7 +67,7 @@ export function App() {
         </AnimatePresence>
       </main>
 
-      <footer className="safe-x safe-bottom border-t py-4 text-[13px] text-muted-foreground">
+      <footer className="safe-x safe-bottom py-4 text-[13px] text-muted-foreground">
         <p className="mx-auto max-w-5xl">{SITE_NOTE}</p>
       </footer>
       <Toaster position="top-center" />

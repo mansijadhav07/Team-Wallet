@@ -35,10 +35,10 @@ export function LedgerPage() {
   const entries = ledger.data ? [...ledger.data.entries].reverse() : [];
   const sum = ledger.data ? summarize(ledger.data.entries) : null;
   const tiles = [
-    { label: "Top-ups", value: sum?.topups, tone: "text-success" },
-    { label: "Payments", value: sum?.spends, tone: "text-destructive" },
-    { label: "Refunds", value: sum?.refunds, tone: "text-primary" },
-    { label: "Net movement", value: sum?.net, tone: "text-foreground" },
+    { label: "Top-ups", value: sum?.topups, bg: "bg-sky" },
+    { label: "Payments", value: sum?.spends, bg: "bg-coral" },
+    { label: "Refunds", value: sum?.refunds, bg: "bg-sun" },
+    { label: "Net movement", value: sum?.net, bg: "bg-pink" },
   ];
 
   return (
@@ -104,11 +104,11 @@ export function LedgerPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4 print:grid-cols-4">
         {tiles.map((t) => (
-          <Card key={t.label} className="min-w-0 gap-1 py-3.5 sm:py-4">
-            <CardHeader className="px-3.5 pb-0 sm:px-4"><p className="text-xs font-medium text-muted-foreground">{t.label}</p></CardHeader>
+          <Card key={t.label} className={cn("min-w-0 gap-1 py-3.5 sm:py-4", t.bg)}>
+            <CardHeader className="px-3.5 pb-0 sm:px-4"><p className="text-xs font-bold">{t.label}</p></CardHeader>
             <CardContent className="px-3.5 sm:px-4">
               {t.value === undefined ? <Skeleton className="h-7 w-24" /> : (
-                <p className={cn("text-base font-semibold tabular-nums break-words sm:text-lg", t.tone)}><AnimatedNumber paise={t.value} /></p>
+                <p className="font-display text-lg font-extrabold tabular-nums break-words sm:text-2xl"><AnimatedNumber paise={t.value} /></p>
               )}
             </CardContent>
           </Card>
