@@ -7,8 +7,10 @@ Multi-tenant prepaid wallet with an append-only, digest-chained ledger. Built fo
 - Docs: `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/TEST_PLAN.md`, `DECISIONS.md`, `TASKS.md`
 
 ## Deployed URLs
-- API: _TBD_
-- Web: _TBD_
+- API: https://team-wallet-api.onrender.com (health check: `/health`)
+- Web: https://team-wallet-three.vercel.app
+
+The API runs on Render's free tier, which sleeps after 15 minutes without traffic. The first request after a pause can take up to a minute while it wakes up; after that it answers normally. Database: Neon Postgres.
 
 ## Run locally
 Requires Node >= 22 and Docker (Docker Desktop must be running).

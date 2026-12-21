@@ -1,15 +1,19 @@
 # Independent black-box check, written from the assessment PDF only. It shares no code with the API.
-# Run against a running API: python3 api/test/blackbox_grader.py   (defaults to localhost:3000)
-import hashlib, json, re, sys, threading, http.client, time, uuid
+# Run against a running API: python3 api/test/blackbox_grader.py   (defaults to http://localhost:3000)
+# Another address: API_URL=https://example.onrender.com python3 api/test/blackbox_grader.py
+import hashlib, json, os, re, sys, threading, http.client, time, uuid
+from urllib.parse import urlparse
 from datetime import datetime, timezone, timedelta
-HOST, PORT = "localhost", 3000
+_u = urlparse(os.environ.get("API_URL", "http://localhost:3000"))
+TLS = _u.scheme == "https"
+HOST, PORT = _u.hostname, _u.port or (443 if TLS else 80)
 fails, passes = [], 0
 def ok(name, cond, extra=""):
     global passes
     if cond: passes += 1
     else: fails.append(f"{name} {extra}"); print("  FAIL", name, extra)
 def call(method, path, body=None, token=None, key=None, clock=None, raw=None, headers=None):
-    c = http.client.HTTPConnection(HOST, PORT, timeout=30)
+    c = (http.client.HTTPSConnection if TLS else http.client.HTTPConnection)(HOST, PORT, timeout=60)
     h = dict(headers or {})
     if token: h["Authorization"] = "Bearer " + token
     if key is not None: h["Idempotency-Key"] = key
