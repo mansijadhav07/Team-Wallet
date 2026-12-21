@@ -1,0 +1,24 @@
+# Test plan
+
+Tests run with Vitest against a real Postgres (docker compose). Command: `npm test` in `api/`.
+
+## Unit
+- digest: spec worked example (genesis + entry digest) matches exactly.
+- time: IST day boundaries (18:29:59.999Z -> same day, 18:30:00.000Z -> next day), ms truncation, invalid X-Clock.
+- verifyChain tamper tests: changed amount/type/createdAt -> first bad id; deleted middle entry -> bad id at successor; swapped order -> bad id; untouched chain -> ok.
+
+## Integration (API)
+Auth: signup validation (short password, bad email, missing name), EMAIL_TAKEN (case-insensitive), login same error for unknown/wrong, 401 on missing/invalid token.
+Money: amount validation (0, -1, 1.5, "100", 10000001, null, missing), memo > 140, balance math, INSUFFICIENT_FUNDS exactly at boundary, refund partial/full/cumulative, REFUND_EXCEEDS_SPEND, refunding TOPUP/REFUND/unknown -> 404.
+Idempotency: missing/empty/65-char key -> 400; replay returns same status+entry and writes nothing; different body/endpoint -> 422; two businesses same key independent; replay of stored 409.
+Concurrency: N parallel spends vs balance for k -> exactly k succeed, balance >= 0; same key sent 20x in parallel -> one entry; parallel writes yield seq 1..n and no duplicate previousDigest.
+Tenancy: business B reading A's entry / refunding A's spend -> 404 identical to nonexistent; ledger lists only own.
+Ledger: day default IST, X-Clock day assignment, ordering, seq per day restarts at 1, verify ok/lastDigest/genesis on empty day, invalid day format -> 400.
+Immutability: UPDATE/DELETE on ledger_entries raises via trigger.
+Integration tamper: disable trigger in test, mutate/delete/swap rows, verify endpoint reports firstBadEntryId.
+
+## Frontend (manual checklist)
+Signup/login/logout; Indian formatting; spend double-click -> one entry; offline-retry -> one entry; refund error shown; log out/in as other business shows nothing old; keyboard-only flow; 360 px width; IST times; Verified/Broken display.
+
+## Acceptance
+All automated tests pass; compliance audit against docs/REQUIREMENTS.md complete; live smoke test passes against deployed URLs.
