@@ -32,3 +32,9 @@ All automated tests pass; compliance audit against docs/REQUIREMENTS.md complete
 - Browser (`e2e.mjs`): verify panel agrees with the server, tamper demo, receipt digest check, CSV download contents, print stylesheet hides app chrome, amount in words, quick amounts, balance-after preview and the over-balance warning.
 - Devices (`responsive.mjs`): the verify panel, tamper demo and receipt dialog at 320 to 2560 px; tap targets of toggles and selects on touch devices.
 - Black-box (`api/test/blackbox_grader.py`): 103 API checks written from the PDF alone.
+
+## Account features
+- API (`api/test/account.test.ts`, `limiter.test.ts`): `/api/me`; forgot password answers identically for known and unknown emails and hides the link when debug is off; only a hash is stored; 3 links an hour; reset works once, expired and made-up tokens refused, short password does not spend the link, other open links are spent; sessions from before a reset or change are refused and the fresh token works; wrong current password; lockout after 10 failures for login and change-password, not for other emails, reset on success, unknown emails counted.
+- Browser (`web/e2e/account.mjs`): show/hide, strength, 8-character rule, account tab, change password, another device signed out with a message, old and new password after the change, forgot password for unknown and real emails, full reset round trip with the token removed from the URL, used link refused, offline banner, lockout message.
+- Devices (`responsive.mjs`): the forgot, signup (strength bar and shown password), reset and Account screens at 320 to 2560 px, with tap targets and 16px inputs on touch.
+- Black-box (`blackbox_grader.py`, section I): the new endpoints, plus the original 103 checks of the graded contract.

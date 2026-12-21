@@ -5,9 +5,18 @@ import { useSession } from "./session";
 
 /** If any call says the token is no longer valid, end the session (clears all cached data). */
 function useLogoutOnExpiry(...errors: unknown[]) {
-  const { logout } = useSession();
+  const { expire } = useSession();
   const expired = errors.some((e) => (e as { code?: string } | null)?.code === "UNAUTHENTICATED");
-  useEffect(() => { if (expired) logout(); }, [expired, logout]);
+  useEffect(() => { if (expired) expire(); }, [expired, expire]);
+}
+
+export interface Me { userId: string; businessId: string; businessName: string; email: string }
+
+export function useMe() {
+  const { token, sid } = useSession();
+  const q = useQuery({ queryKey: [sid, "me"], queryFn: () => request<Me>("/api/me", { token }) });
+  useLogoutOnExpiry(q.error);
+  return q;
 }
 
 export function useWallet() {

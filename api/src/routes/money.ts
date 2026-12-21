@@ -27,7 +27,7 @@ function parse<T>(schema: z.ZodType<T>, body: unknown): T {
 
 export function moneyRoutes(app: FastifyInstance, deps: { pool: pg.Pool; jwtSecret: string }) {
   const { pool } = deps;
-  const auth = { onRequest: requireAuth(deps.jwtSecret) };
+  const auth = { onRequest: requireAuth(deps.jwtSecret, deps.pool) };
 
   app.get("/api/wallet", auth, async (req) => ({ balance: await getBalance(pool, req.auth.businessId) }));
 

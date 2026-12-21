@@ -16,7 +16,7 @@ function dayFrom(req: FastifyRequest): string {
 
 export function ledgerRoutes(app: FastifyInstance, deps: { pool: pg.Pool; jwtSecret: string }) {
   const { pool } = deps;
-  const auth = { onRequest: requireAuth(deps.jwtSecret) };
+  const auth = { onRequest: requireAuth(deps.jwtSecret, deps.pool) };
 
   const dayEntries = async (businessId: string, day: string) =>
     (

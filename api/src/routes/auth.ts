@@ -1,11 +1,11 @@
-import { createHash } from "node:crypto";
-import bcrypt from "bcryptjs";
 import type { FastifyInstance } from "fastify";
 import type pg from "pg";
 import { z } from "zod";
 import { signToken } from "../lib/auth.js";
-import { AppError, validation } from "../lib/errors.js";
+import { AppError, tooManyAttempts, validation } from "../lib/errors.js";
 import { newId } from "../lib/ids.js";
+import { hashPassword, verifyPassword } from "../lib/password.js";
+import type { FailureLimiter } from "../lib/rateLimit.js";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -16,12 +16,6 @@ const signupBody = z.object({
 });
 const loginBody = z.object({ email: z.string().max(254), password: z.string().max(1000) });
 
-// bcrypt only reads the first 72 bytes, so hash a fixed-length digest of the password instead.
-const prehash = (password: string) => createHash("sha256").update(password, "utf8").digest("base64");
-const hashPassword = (password: string) => bcrypt.hash(prehash(password), 10);
-// Compared against when the email is unknown so both failure paths cost the same time.
-const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
-
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   const r = schema.safeParse(body);
   if (!r.success) {
@@ -31,8 +25,8 @@ function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   return r.data;
 }
 
-export function authRoutes(app: FastifyInstance, deps: { pool: pg.Pool; jwtSecret: string }) {
-  const { pool, jwtSecret } = deps;
+export function authRoutes(app: FastifyInstance, deps: { pool: pg.Pool; jwtSecret: string; loginLimiter: FailureLimiter }) {
+  const { pool, jwtSecret, loginLimiter } = deps;
 
   app.post("/api/signup", async (req, reply) => {
     const { businessName, email, password } = parse(signupBody, req.body);
@@ -61,13 +55,21 @@ export function authRoutes(app: FastifyInstance, deps: { pool: pg.Pool; jwtSecre
 
   app.post("/api/login", async (req, reply) => {
     const { email, password } = parse(loginBody, req.body);
-    const { rows } = await pool.query<{ id: string; business_id: string; password_hash: string }>(
-      "SELECT id, business_id, password_hash FROM users WHERE lower(email) = lower($1)",
+    // Counted per email whether or not the account exists, so the limit reveals nothing about accounts.
+    const limitKey = `login:${email.trim().toLowerCase()}`;
+    const wait = loginLimiter.blockedFor(limitKey);
+    if (wait > 0) throw tooManyAttempts(wait);
+    const { rows } = await pool.query<{ id: string; business_id: string; password_hash: string; token_version: number }>(
+      "SELECT id, business_id, password_hash, token_version FROM users WHERE lower(email) = lower($1)",
       [email.trim()],
     );
     const user = rows[0];
-    const ok = await bcrypt.compare(prehash(password), user?.password_hash ?? DUMMY_HASH);
-    if (!user || !ok) throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password");
-    return reply.send({ token: signToken(jwtSecret, { userId: user.id, businessId: user.business_id }) });
+    const ok = await verifyPassword(password, user?.password_hash);
+    if (!user || !ok) {
+      loginLimiter.fail(limitKey);
+      throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password");
+    }
+    loginLimiter.clear(limitKey);
+    return reply.send({ token: signToken(jwtSecret, { userId: user.id, businessId: user.business_id }, user.token_version) });
   });
 }

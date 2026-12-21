@@ -49,6 +49,13 @@ Legend: [x] done, [ ] pending, [~] in progress. Update with every commit.
 - [x] CSV export and printable statement
 - [x] 41 web unit tests, 16 browser flow checks, 11-device responsive check including the new panels
 
+## M4e: Account basics (requested)
+- [x] Show/hide password, Caps Lock warning, strength hint
+- [x] Forgot and reset password (hashed single-use 30 minute links, mailer, dev link flag)
+- [x] Change password, Account page, `GET /api/me`, sessions revoked on password change
+- [x] Login lockout, session-ended message, offline banner, error boundary
+- [x] 23 new API tests, 7 new black-box checks, 4 new unit tests, 11 browser checks, device check extended
+
 ## M5: Ship
 - [x] Compliance audit against docs/REQUIREMENTS.md (see docs/COMPLIANCE.md)
 - [x] Full test run (102 API, 10 web unit, e2e and responsive browser checks)

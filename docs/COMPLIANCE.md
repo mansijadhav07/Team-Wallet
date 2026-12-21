@@ -92,3 +92,6 @@ Verify-it-yourself, receipts, rupee smart input, CSV export and print statement 
 ## Known limits (documented, not hidden)
 - A deleted last entry of a day cannot be detected from that day's chain alone (DECISIONS.md, assumption 10).
 - Assumptions on points the brief leaves open are listed in DECISIONS.md and should be confirmed with the assessors.
+
+## Account features
+Beyond the brief and outside the graded contract. They do not change any graded endpoint, body or status code; the 103 original black-box checks still pass with them present. The extra public paths (`/api/forgot-password`, `/api/reset-password`) are recorded as an assumption in DECISIONS.md.

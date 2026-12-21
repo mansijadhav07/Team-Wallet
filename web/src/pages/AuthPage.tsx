@@ -1,14 +1,9 @@
-import { ArrowDownLeft, ArrowUpRight, Clock, Loader2, ShieldCheck, Undo2, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Clock, ShieldCheck, Undo2, Wallet } from "lucide-react";
 import { animate, motion, useInView, useReducedMotion } from "motion/react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SITE_NOTE } from "@/App";
-import { request } from "@/api";
 import { BrandMark } from "@/components/Brand";
-import { Field, FormMessage } from "@/components/Field";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { messageFor } from "@/lib/errors";
-import { useSession } from "@/session";
+import { AuthCard } from "@/components/AuthCard";
 
 const STEPS = [
   { icon: Wallet, title: "Top up", color: "bg-sky", text: "Add money to your balance in rupees and paise. Every amount is a whole number of paise, so there is never a rounding error.", demo: ["+₹50,000.00", "Balance ₹50,000.00"] },
@@ -52,33 +47,8 @@ function Sticker({ className, tilt, delay, children }: { className: string; tilt
 }
 
 export function AuthPage() {
-  const { login } = useSession();
-  const [mode, setMode] = useState<"login" | "signup">("login");
-  const [businessName, setBusinessName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const busy = useRef(false);
+  const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">("login");
   const signup = mode === "signup";
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (busy.current) return; // double-click guard
-    if (signup && password.length < 8) return setError("Password must be at least 8 characters.");
-    busy.current = true;
-    setPending(true);
-    setError(null);
-    try {
-      const body = signup ? { businessName, email, password } : { email, password };
-      const { token } = await request<{ token: string }>(signup ? "/api/signup" : "/api/login", { method: "POST", body });
-      login(token);
-    } catch (err) {
-      setError(messageFor(err));
-      busy.current = false;
-      setPending(false);
-    }
-  }
 
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
@@ -122,37 +92,7 @@ export function AuthPage() {
             </div>
 
             <motion.div {...rise(2)} id="auth" className="scroll-mt-24">
-              <Card className="gap-5 bg-white">
-                <CardHeader>
-                  <CardTitle id="auth-title" className="font-display text-xl font-extrabold">{signup ? "Create your business" : "Log in"}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <form onSubmit={submit} aria-labelledby="auth-title" className="grid gap-4">
-                    {signup && <Field label="Business name" autoComplete="organization" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} />}
-                    <Field label="Email" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-                    <Field
-                      label="Password"
-                      type="password"
-                      autoComplete={signup ? "new-password" : "current-password"}
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      hint={signup ? "At least 8 characters" : undefined}
-                    />
-                    <Button type="submit" disabled={pending} className="w-full">
-                      {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
-                      {pending ? "Please wait…" : signup ? "Sign up" : "Log in"}
-                    </Button>
-                    <FormMessage error={error} />
-                  </form>
-                  <div className="mt-6 grid gap-2 border-t pt-5">
-                    <p className="text-sm text-muted-foreground">{signup ? "Already have an account?" : "New here?"}</p>
-                    <Button type="button" variant="outline" className="w-full" onClick={() => { setMode(signup ? "login" : "signup"); setError(null); }}>
-                      {signup ? "Log in" : "Create a business"}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+              <AuthCard onModeChange={setMode} />
             </motion.div>
           </div>
         </section>

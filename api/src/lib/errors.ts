@@ -5,6 +5,9 @@ export type ErrorCode =
   | "UNAUTHENTICATED"
   | "INVALID_CREDENTIALS"
   | "EMAIL_TAKEN"
+  | "INVALID_RESET_TOKEN"
+  | "WRONG_PASSWORD"
+  | "TOO_MANY_ATTEMPTS"
   | "NOT_FOUND"
   | "INSUFFICIENT_FUNDS"
   | "REFUND_EXCEEDS_SPEND"
@@ -22,6 +25,8 @@ export class AppError extends Error {
 }
 
 export const validation = (detail: string) => new AppError(400, "VALIDATION", detail);
+export const tooManyAttempts = (seconds: number) =>
+  new AppError(429, "TOO_MANY_ATTEMPTS", `Too many failed attempts. Try again in ${Math.ceil(seconds / 60)} minute(s).`);
 export const notFound = (detail = "Resource not found") => new AppError(404, "NOT_FOUND", detail);
 
 /** Every error leaves the API as {"code": "...", "detail": "..."}. */

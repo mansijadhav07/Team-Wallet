@@ -3,8 +3,8 @@ import { buildApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { createPool } from "../src/db/pool.js";
 
-export async function makeApp() {
-  const config = loadConfig();
+export async function makeApp(over: Partial<ReturnType<typeof loadConfig>> = {}) {
+  const config = { ...loadConfig(), resetDebugLink: true, ...over };
   const pool = createPool(config.databaseUrl);
   const app = await buildApp({ config, pool });
   return { app, pool, close: async () => { await app.close(); await pool.end(); } };

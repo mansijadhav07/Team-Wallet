@@ -6,12 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { usePageMeta } from "@/lib/pageMeta";
 import { cn } from "@/lib/utils";
+import { AccountPage } from "@/pages/AccountPage";
 import { AuthPage } from "@/pages/AuthPage";
 import { LedgerPage } from "@/pages/LedgerPage";
 import { WalletPage } from "@/pages/WalletPage";
 import { useSession } from "@/session";
 
-type Tab = "wallet" | "ledger";
+type Tab = "wallet" | "ledger" | "account";
+const TAB_LABEL: Record<Tab, string> = { wallet: "Wallet", ledger: "Ledger", account: "Account" };
 
 export const SITE_NOTE = "Amounts are in Indian rupees (INR). Days follow India Standard Time (IST).";
 
@@ -19,7 +21,7 @@ export function App() {
   const { token, logout } = useSession();
   const [tab, setTab] = useState<Tab>("wallet");
   usePageMeta(
-    token ? `${tab === "wallet" ? "Wallet" : "Ledger"} | Team Wallet` : "Team Wallet: prepaid business wallet with a tamper-evident ledger (India, INR)",
+    token ? `${TAB_LABEL[tab]} | Team Wallet` : "Team Wallet: prepaid business wallet with a tamper-evident ledger (India, INR)",
     !token,
   );
 
@@ -35,7 +37,7 @@ export function App() {
             <p className="font-display text-base font-bold tracking-tight">Team Wallet</p>
           </div>
           <nav aria-label="Main" className="order-3 flex w-full gap-1.5 pt-1 pb-1.5 sm:order-none sm:ml-3 sm:w-auto sm:p-0">
-            {(["wallet", "ledger"] as const).map((t) => (
+            {(["wallet", "ledger", "account"] as const).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -48,7 +50,7 @@ export function App() {
                 )}
               >
                 {tab === t && <motion.span layoutId="nav-pill" transition={{ type: "spring", stiffness: 500, damping: 38 }} className="absolute inset-0 -z-0 rounded-[10px] border-[1.5px] border-[var(--line)] bg-gold" />}
-                <span className="relative">{t === "wallet" ? "Wallet" : "Ledger"}</span>
+                <span className="relative">{TAB_LABEL[t]}</span>
               </button>
             ))}
           </nav>
@@ -59,10 +61,10 @@ export function App() {
       </header>
 
       <main className="safe-x mx-auto w-full max-w-5xl flex-1 py-5 sm:py-8">
-        <h1 className="mb-4 text-2xl font-extrabold tracking-tight sm:mb-6 sm:text-4xl print:hidden">{tab === "wallet" ? "Wallet" : "Ledger"}</h1>
+        <h1 className="mb-4 text-2xl font-extrabold tracking-tight sm:mb-6 sm:text-4xl print:hidden">{TAB_LABEL[tab]}</h1>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }}>
-            {tab === "wallet" ? <WalletPage onOpenLedger={() => setTab("ledger")} /> : <LedgerPage />}
+            {tab === "wallet" ? <WalletPage onOpenLedger={() => setTab("ledger")} /> : tab === "ledger" ? <LedgerPage /> : <AccountPage />}
           </motion.div>
         </AnimatePresence>
       </main>

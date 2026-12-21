@@ -3,6 +3,8 @@ import { ActionGuard } from "./actionGuard";
 import { entryDigest, genesisDigest, sha256hex, tamper, verifyChainLocal, type ChainEntry } from "./chain";
 import { csvCell, ledgerCsv, plainRupees } from "./csv";
 import { businessIdFromToken } from "./jwt";
+import { passwordStrength } from "./password";
+import { parseResetToken, withoutResetParam } from "./resetLink";
 import { receiptText } from "./receipt";
 import { sha256Bytes } from "./sha256";
 import { amountInWords, rupeesInWords } from "./words";
@@ -222,5 +224,36 @@ describe("jwt and receipt", () => {
   it("receipt text carries the proof fields", () => {
     const t = receiptText({ id: "ent_9", type: "SPEND", amount: 125050, memo: "Tea", refundOf: null, createdAt: "2026-12-20T18:45:00.000Z", day: "2026-12-21", seq: 2, previousDigest: "aaa", digest: "bbb" }, "biz_x");
     for (const part of ["ent_9", "Payment", "₹1,250.50", "125050 paise", "Memo: Tea", "biz_x", "Previous digest: aaa", "Digest: bbb", "2026-12-21"]) expect(t).toContain(part);
+  });
+});
+
+describe("password strength", () => {
+  it("is advice only and scores by length and variety", () => {
+    expect(passwordStrength("").score).toBe(0);
+    expect(passwordStrength("abc1234").score).toBe(1); // 7 characters
+    expect(passwordStrength("abcdefgh").score).toBe(2);
+    expect(passwordStrength("abcdefghijkl").score).toBe(3); // long
+    expect(passwordStrength("Abcdef1!").score).toBe(3); // varied
+    expect(passwordStrength("Abcdefghij1!").score).toBe(4);
+    expect(passwordStrength("Abcdefghij1!").label).toBe("Strong");
+  });
+  it("counts characters, not bytes", () => {
+    expect(passwordStrength("ééééééé").score).toBe(1); // 7 characters, 14 bytes
+    expect(passwordStrength("éééééééé").score).toBe(2);
+  });
+});
+
+describe("reset link", () => {
+  const tok = "A".repeat(43);
+  it("reads a well-formed token and ignores junk", () => {
+    expect(parseResetToken(`?reset=${tok}`)).toBe(tok);
+    expect(parseResetToken(`?x=1&reset=${tok}`)).toBe(tok);
+    expect(parseResetToken("")).toBeNull();
+    expect(parseResetToken("?reset=short")).toBeNull();
+    expect(parseResetToken("?reset=<script>alert(1)</script>aaaaaaaaaaaaaaaa")).toBeNull();
+  });
+  it("removes only the reset parameter from the address", () => {
+    expect(withoutResetParam(`https://app.example/?reset=${tok}`)).toBe("/");
+    expect(withoutResetParam(`https://app.example/?a=1&reset=${tok}#x`)).toBe("/?a=1#x");
   });
 });

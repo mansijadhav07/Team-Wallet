@@ -59,6 +59,24 @@ for (const [name, vp] of profiles) {
   await page.waitForTimeout(900); // let entrance animations finish
   await page.screenshot({ path: `${OUT}/${tag}_auth.png` });
 
+  // The other login screens: forgot password, signup (with the strength bar), reset password
+  const sizeCheck = async (label) => {
+    check((await overflow()) <= 0, `${label} overflows: ` + JSON.stringify(await offenders()));
+    const mm = await metrics();
+    if (touch) { check(mm.inputs.every((i) => i.fs >= 16), `${label} inputs under 16px`); check(mm.btns.every((h) => h >= 43.5), `${label} touch buttons under 44px: ${mm.btns}`); }
+    else { check(mm.inputs.every((i) => i.fs <= 15 && i.h <= 40), `${label} desktop inputs oversized`); check(mm.btns.every((h) => h <= 40), `${label} desktop buttons oversized: ${mm.btns}`); }
+  };
+  await page.getByRole("button", { name: "Forgot password?" }).click(); await page.getByRole("heading", { name: "Reset your password" }).waitFor();
+  await page.getByLabel("Email").fill("someone@example.com"); await page.getByRole("button", { name: "Send reset link" }).click();
+  await page.getByText(/we have sent a link/).waitFor(); await page.waitForTimeout(400); await sizeCheck("forgot password (sent)");
+  await page.getByRole("button", { name: "Back to log in" }).click();
+  await page.getByRole("button", { name: "Create a business" }).click(); await page.getByLabel("Business name").waitFor();
+  await page.getByLabel("Password", { exact: true }).fill("Abcdefghij1!"); await page.getByRole("button", { name: "Show password" }).click();
+  await page.waitForTimeout(300); await sizeCheck("signup");
+  await page.getByRole("button", { name: "Log in", exact: true }).first().click().catch(() => {});
+  await page.goto(WEB + "/?reset=" + "A".repeat(43)); await page.getByRole("heading", { name: "Choose a new password" }).waitFor();
+  await page.waitForTimeout(300); await sizeCheck("reset password");
+
   // Log in via the UI so the real flow is exercised
   await page.evaluate((t) => sessionStorage.setItem("tw_token", t), T); await page.goto(WEB);
   await page.getByRole("heading", { name: "Balance" }).waitFor();
@@ -68,6 +86,11 @@ for (const [name, vp] of profiles) {
   if (touch) { check(m.inputs.every((i) => i.fs >= 16), "wallet inputs under 16px"); check(m.btns.every((h) => h >= 44), `wallet touch buttons under 44px: ${m.btns}`); }
   else { check(m.btns.every((h) => h <= 40), `desktop wallet buttons oversized: ${m.btns}`); }
   await page.screenshot({ path: `${OUT}/${tag}_wallet.png`, fullPage: true });
+
+  await page.getByRole("button", { name: "Account", exact: true }).click(); await page.getByText("Change password", { exact: true }).first().waitFor();
+  await page.getByText("Your account").waitFor(); await page.waitForTimeout(500);
+  await sizeCheck("account page");
+  await page.screenshot({ path: `${OUT}/${tag}_account.png`, fullPage: true });
 
   await page.getByRole("button", { name: "Ledger", exact: true }).click(); await page.getByText("Verified", { exact: true }).waitFor();
   await page.locator("ul.entries > li").first().waitFor();

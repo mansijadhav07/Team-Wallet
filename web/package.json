@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "node e2e/e2e.mjs",
-    "e2e:responsive": "node e2e/responsive.mjs"
+    "e2e:responsive": "node e2e/responsive.mjs",
+    "e2e:account": "node e2e/account.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
