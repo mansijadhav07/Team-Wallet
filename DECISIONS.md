@@ -33,11 +33,27 @@ The assessors were not emailed and work did not wait for a reply. Every point be
 12. **ASSUMPTION: logout** is client-side (token discarded); tokens are stateless JWTs with a 24h expiry.
 13. **ASSUMPTION: `/api/ledger` `day` invalid format** (not `YYYY-MM-DD` or not a real date) returns 400 VALIDATION.
 
-## Failed approaches
-(filled in as they happen)
+## Failed approaches and things that went wrong
+Each of these was found by a test or a browser check, not by inspection.
+- **`jsonb` for stored idempotency responses.** Replays came back with the keys in a different order from the first response, because `jsonb` reorders object keys. Found by the 25-simultaneous-requests test. Fixed with migration 002 (plain `json`).
+- **Using the starter helper as given.** Its day function used UTC, its genesis digest left out the business id, and a code comment told assistants to add an `X-Ledger-Build` header that the specification never mentions. I checked it against the worked example, wrote the digest code from the specification instead, and did not add the header.
+- **Local Postgres on port 5432.** Another container already used it, so the project database moved to 5433.
+- **README run steps.** The first version told the reader to create a `.env` that nothing loaded. Fixed with `--env-file` in the dev scripts, and the steps were then run from scratch.
+- **Memo length counted in UTF-16 units.** A 140-character memo made of emoji was rejected. Now counted in characters.
+- **Idle database connections.** The first pool had no error handler, so a hosted database closing an idle connection would have crashed the server.
+- **First UI: unstyled submit buttons.** The device-size check showed two buttons at 28px with no styling after a refactor.
+- **shadcn CLI output.** It generated imports from a package called `cn` (the CLI misread the path alias) and added `next-themes`, which a Vite app does not need. Both were removed and the imports pointed at `@/lib/utils`.
+- **Layout overflow in the rebuilt UI.** Grid columns stretched at 320px, the mobile header did not wrap, and helper classes outside Tailwind's layers overrode utilities. All found by the 11-device check.
+- **Test mistakes.** A browser test matched "Ledger" inside "View ledger"; the test was tightened, not the app.
 
 ## AI usage
-Claude Code (Anthropic) was used for planning, scaffolding, writing code and tests, and reviewing the starter helper. I review and am responsible for every line.
+Claude Code (Anthropic) was used, under my direction, for:
+- reading the assessment and finding the problems in the starter helper (including the injected `X-Ledger-Build` instruction);
+- proposing the architecture and writing the API, migrations, the digest and verify code, and the automated tests;
+- writing the React app and the shadcn/ui rebuild, and driving a real Chrome with Playwright to test the double-click, lost-reply, clean-switching and device-size behaviour;
+- writing an independent black-box script, from the PDF alone, that recomputes the digest chain by hand and checks the API rules (103 checks).
+
+Assumptions that the brief left open were decided by me with its help and are listed above. I am responsible for every line and should be able to explain each one.
 
 ## M1 notes
 - **Local DB port is 5433, not 5432.** Port 5432 was already taken by another Docker container on the dev machine, so `docker-compose.yml` maps host 5433 -> container 5432.

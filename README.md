@@ -35,6 +35,10 @@ docker compose up -d db
 cd api && npm test            # 102 API tests against a real Postgres (concurrency, idempotency, tamper, tenancy)
 cd web && npm test            # unit tests: money formatting, IST days, idempotency-key guard
 ```
+Independent black-box check (Python, standard library only, written from the assessment text; start the API first):
+```bash
+python3 api/test/blackbox_grader.py     # 103 checks against http://localhost:3000
+```
 Browser end-to-end checks (double-click, lost-reply retry, clean switching, 360 px, keyboard) drive a real Chrome:
 ```bash
 # terminal 1: cd api && DATABASE_URL=postgres://wallet:wallet@localhost:5433/wallet JWT_SECRET=dev-secret-dev-secret-1234 npm run dev
