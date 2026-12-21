@@ -37,6 +37,11 @@ Legend: [x] done, [ ] pending, [~] in progress. Update with every commit.
 - [x] Technical SEO: meta, canonical, hreflang, Open Graph, JSON-LD, robots.txt, sitemap.xml, manifest, headers
 - [x] Location SEO: en-IN, geo.region IN, areaServed India, INR and IST copy
 
+## M4c: UI rebuild (requested)
+- [x] Tailwind v4 + shadcn/ui, motion, lucide, sonner, recharts chart, Inter font
+- [x] Animated balance, dashboard summary, day chart, refund dialog, toasts, skeleton loaders
+- [x] All browser checks green on the new UI (10 flows, 11 device profiles)
+
 ## M5: Ship
 - [x] Compliance audit against docs/REQUIREMENTS.md (see docs/COMPLIANCE.md)
 - [x] Full test run (102 API, 10 web unit, e2e and responsive browser checks)

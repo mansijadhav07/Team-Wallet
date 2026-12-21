@@ -11,3 +11,10 @@ const fmt = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", dateSty
 export function formatIST(iso: string): string {
   return `${fmt.format(new Date(iso))} IST`;
 }
+
+/** Moves a YYYY-MM-DD day by whole days (calendar arithmetic in UTC, so no daylight-saving surprises). */
+export function shiftDay(day: string, delta: number): string {
+  const d = new Date(`${day}T00:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}

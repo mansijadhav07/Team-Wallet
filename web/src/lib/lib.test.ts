@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ActionGuard } from "./actionGuard";
 import { checkAmount, formatINR, parseRupees } from "./money";
-import { formatIST, istToday } from "./time";
+import { summarize, runningNet } from "./summary";
+import { formatIST, istToday, shiftDay } from "./time";
 
 describe("money", () => {
   it("formats Indian style", () => {
@@ -77,4 +78,22 @@ describe("ActionGuard", () => {
     await g.run("b", async (k) => { keys.push(k); return 1; });
     expect(keys[0]).not.toBe(keys[1]);
   });
+});
+
+describe("shiftDay", () => {
+  it("moves across month, year and leap boundaries", () => {
+    expect(shiftDay("2026-12-31", 1)).toBe("2027-01-01");
+    expect(shiftDay("2027-01-01", -1)).toBe("2026-12-31");
+    expect(shiftDay("2028-02-28", 1)).toBe("2028-02-29");
+    expect(shiftDay("2026-03-01", -1)).toBe("2026-02-28");
+  });
+});
+
+describe("summary", () => {
+  const e = (type: "TOPUP" | "SPEND" | "REFUND", amount: number, seq: number) =>
+    ({ id: `e${seq}`, type, amount, memo: null, refundOf: null, createdAt: "2026-12-21T05:00:00.000Z", day: "2026-12-21", seq, previousDigest: "", digest: "" });
+  const list = [e("TOPUP", 10000, 1), e("SPEND", 3000, 2), e("REFUND", 500, 3)];
+  it("totals by type and net", () => expect(summarize(list)).toEqual({ topups: 10000, spends: 3000, refunds: 500, net: 7500 }));
+  it("running net follows seq", () => expect(runningNet(list).map((p) => p.net)).toEqual([10000, 7000, 7500]));
+  it("empty day", () => expect(summarize([])).toEqual({ topups: 0, spends: 0, refunds: 0, net: 0 }));
 });

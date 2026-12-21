@@ -1,4 +1,6 @@
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import path from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
@@ -35,7 +37,8 @@ function seo(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), seo()],
+  plugins: [react(), tailwindcss(), seo()],
+  resolve: { alias: { "@": path.resolve(__dirname, "src") } },
   // In development the web app calls /api on its own origin and Vite forwards it to the API.
   server: { proxy: { "/api": "http://localhost:3000" } },
   build: { target: "es2022", sourcemap: false },

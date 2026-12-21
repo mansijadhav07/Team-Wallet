@@ -76,7 +76,7 @@ await spendForm.getByText("Not enough balance for this payment").waitFor();
 ok("INSUFFICIENT_FUNDS shown as plain words next to the spend form");
 
 // --- ledger ---
-await page.getByRole("button", { name: "Ledger" }).click();
+await page.getByRole("button", { name: "Ledger", exact: true }).click();
 await page.getByText("Verified").waitFor();
 const today = await page.getByLabel("Day (IST)").inputValue();
 const istNow = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
@@ -88,18 +88,20 @@ assert.match(items[0], /IST/);
 await noOverflow("ledger");
 ok("ledger: Verified, IST default day, newest first, IST times, fits 360px");
 
-// --- refunds ---
+// --- refunds (a dialog) ---
 const spendRow = page.locator("ul.entries > li", { hasText: "alpha-secret" });
 await spendRow.getByRole("button", { name: /Refund payment/ }).click();
-await spendRow.getByLabel("Refund amount (₹)").fill("999");
-await spendRow.getByRole("button", { name: "Refund", exact: true }).click();
-await spendRow.getByText(/larger than what is left to refund/).waitFor();
-ok("refund refusal shown on the spend row");
-await spendRow.getByLabel("Refund amount (₹)").fill("50.50");
-await spendRow.getByRole("button", { name: "Refund", exact: true }).click();
-await spendRow.getByText("Refunded ₹50.50.").waitFor();
+const dialog = page.getByRole("dialog");
+await dialog.getByLabel("Refund amount (₹)").fill("999");
+await dialog.getByRole("button", { name: "Refund", exact: true }).click();
+await dialog.getByText(/larger than what is left to refund/).waitFor();
+ok("refund refusal shown in the refund dialog");
+await dialog.getByLabel("Refund amount (₹)").fill("50.50");
+await dialog.getByRole("button", { name: "Refund", exact: true }).click();
+await page.getByText("Refunded ₹50.50.").waitFor();
+await dialog.waitFor({ state: "hidden" });
 await page.locator("ul.entries > li", { hasText: "Refund of" }).waitFor();
-ok("partial refund works and appears in the ledger");
+ok("partial refund works, shows a confirmation toast and appears in the ledger");
 
 // --- clean switching: nothing of Alpha may ever appear for Beta, not even for a moment ---
 await page.getByRole("button", { name: "Log out" }).click();
@@ -118,7 +120,7 @@ await page.getByLabel("Password").fill("password123");
 await page.getByRole("button", { name: "Sign up" }).click();
 await page.getByRole("heading", { name: "Balance" }).waitFor();
 await page.getByText("₹0.00").first().waitFor();
-await page.getByRole("button", { name: "Ledger" }).click();
+await page.getByRole("button", { name: "Ledger", exact: true }).click();
 await page.getByText("No entries on this day.").waitFor();
 const seen = await page.evaluate(() => window.__seen);
 const leak = seen.find((t) => /alpha-secret|99,739|99,790|1,00,000|Alpha/.test(t));
