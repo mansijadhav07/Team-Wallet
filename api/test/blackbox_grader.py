@@ -1,5 +1,6 @@
 # Independent black-box check, written from the assessment PDF only. It shares no code with the API.
 # Run against a running API: python3 api/test/blackbox_grader.py   (defaults to localhost:3000)
+import hashlib, json, re, sys, threading, http.client, time, uuid
 from datetime import datetime, timezone, timedelta
 HOST, PORT = "localhost", 3000
 fails, passes = [], 0
