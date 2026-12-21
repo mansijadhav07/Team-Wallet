@@ -32,42 +32,47 @@ export function LedgerPage() {
   const entries = ledger.data ? [...ledger.data.entries].reverse() : [];
 
   return (
-    <>
-      <section className="card">
-        <h2>Ledger</h2>
+    <div className="stack">
+      <section className="panel toolbar" aria-label="Choose a day">
         <Field label="Day (IST)" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
-        <p className="verify" aria-live="polite">
-          {verify.isPending && dayOk && "Checking ledger…"}
-          {verify.isError && <span className="error">{messageFor(verify.error)}</span>}
+        <p className="status" aria-live="polite">
+          {verify.isPending && dayOk && <span className="muted">Checking ledger…</span>}
+          {verify.isError && <span className="msg-text-error">{messageFor(verify.error)}</span>}
           {verify.data && (verify.data.ok
-            ? <strong className="ok">Verified</strong>
-            : <strong className="bad">Broken at entry {verify.data.firstBadEntryId}</strong>)}
-          {verify.data && <span className="muted"> · {verify.data.count} {verify.data.count === 1 ? "entry" : "entries"}</span>}
+            ? <strong className="badge badge-ok">Verified</strong>
+            : <strong className="badge badge-bad">Broken at entry {verify.data.firstBadEntryId}</strong>)}
+          {verify.data && <span className="muted">{verify.data.count} {verify.data.count === 1 ? "entry" : "entries"}</span>}
         </p>
       </section>
 
-      {ledger.isError && <p role="alert" className="error">{messageFor(ledger.error)}</p>}
-      {ledger.isPending && dayOk && <p>Loading…</p>}
-      {ledger.data && entries.length === 0 && <p className="muted">No entries on this day.</p>}
+      {ledger.isError && <p role="alert" className="msg msg-error">{messageFor(ledger.error)}</p>}
+      {ledger.isPending && dayOk && <p className="muted">Loading…</p>}
+      {ledger.data && entries.length === 0 && <p className="muted empty">No entries on this day.</p>}
 
-      <ul className="entries" aria-label={`Entries for ${day}, newest first`}>
-        {entries.map((e) => (
-          <li key={e.id} className={`entry ${e.type.toLowerCase()}`}>
-            <div className="line">
-              <span className="kind">{LABEL[e.type]}</span>
-              <span className="amt">{e.type === "SPEND" ? "-" : "+"}{formatINR(e.amount)}</span>
-            </div>
-            <div className="meta">
-              <time dateTime={e.createdAt}>{formatIST(e.createdAt)}</time>
-              <span>#{e.seq}</span>
-            </div>
-            {e.memo && <div className="memo">{e.memo}</div>}
-            {e.refundOf && <div className="muted small-text">Refund of {e.refundOf}</div>}
-            <div className="muted small-text id">{e.id}</div>
-            {e.type === "SPEND" && <RefundForm spend={e} />}
-          </li>
-        ))}
-      </ul>
-    </>
+      {entries.length > 0 && (
+        <div className="entries-wrap">
+          <div className="entry-head" aria-hidden="true">
+            <span className="c-seq">#</span><span className="c-time">Time (IST)</span><span className="c-type">Type</span>
+            <span className="c-detail">Details</span><span className="c-amt">Amount</span><span className="c-act" />
+          </div>
+          <ul className="entries" aria-label={`Entries for ${day}, newest first`}>
+            {entries.map((e) => (
+              <li key={e.id} className={`entry t-${e.type.toLowerCase()}`}>
+                <span className="c-seq">#{e.seq}</span>
+                <time className="c-time" dateTime={e.createdAt}>{formatIST(e.createdAt)}</time>
+                <span className="c-type">{LABEL[e.type]}</span>
+                <div className="c-detail">
+                  {e.memo && <span className="memo">{e.memo}</span>}
+                  {e.refundOf && <span className="sub">Refund of {e.refundOf}</span>}
+                  <span className="sub mono">{e.id}</span>
+                </div>
+                <span className="c-amt">{e.type === "SPEND" ? "-" : "+"}{formatINR(e.amount)}</span>
+                {e.type === "SPEND" ? <RefundForm spend={e} /> : <div className="c-act" />}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }

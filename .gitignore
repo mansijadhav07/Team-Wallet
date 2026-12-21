@@ -8,3 +8,4 @@ coverage/
 *.log
 *.pdf
 .vercel/
+e2e/shots/

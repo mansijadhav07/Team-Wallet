@@ -50,23 +50,31 @@ export function RefundForm({ spend }: { spend: Entry }) {
     }
   }
 
+  const label = `Refund payment of ${formatINR(spend.amount)}`;
+  // Two direct children of the ledger row's grid: the button (action column) and, when open, a full-width form row.
   return (
-    <div className="refund">
-      {!open && (
-        <button ref={opener} type="button" className="secondary small" onClick={() => { setOpen(true); setSuccess(null); }} aria-label={`Refund payment of ${formatINR(spend.amount)}`}>
-          Refund
-        </button>
+    <>
+      <div className="c-act">
+        {!open && (
+          <button ref={opener} type="button" className="btn btn-quiet" onClick={() => { setOpen(true); setSuccess(null); }} aria-label={label}>
+            Refund
+          </button>
+        )}
+      </div>
+      {(open || error || success) && (
+        <div className="c-refund">
+          {open && (
+            <form onSubmit={submit} noValidate aria-label={label} className="inline-form">
+              <Field label="Refund amount (₹)" inputMode="decimal" enterKeyHint="done" autoComplete="off" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <div className="actions">
+                <button type="submit" className="btn" disabled={pending}>{pending ? "Working…" : "Refund"}</button>
+                <button type="button" className="btn btn-quiet" onClick={() => { setOpen(false); setError(null); }}>Cancel</button>
+              </div>
+            </form>
+          )}
+          <FormMessage error={error} success={success} />
+        </div>
       )}
-      {open && (
-        <form onSubmit={submit} noValidate aria-label={`Refund payment of ${formatINR(spend.amount)}`}>
-          <Field label="Refund amount (₹)" inputMode="decimal" autoComplete="off" autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <div className="row">
-            <button type="submit" disabled={pending}>{pending ? "Working…" : "Refund"}</button>
-            <button type="button" className="secondary" onClick={() => { setOpen(false); setError(null); }}>Cancel</button>
-          </div>
-        </form>
-      )}
-      <FormMessage error={error} success={success} />
-    </div>
+    </>
   );
 }

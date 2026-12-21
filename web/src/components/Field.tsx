@@ -15,9 +15,9 @@ export function Field({ label, hint, ...input }: { label: string; hint?: string 
 /** Errors are announced to screen readers and sit right under the form that caused them. */
 export function FormMessage({ error, success }: { error?: string | null; success?: string | null }) {
   return (
-    <div aria-live="polite">
-      {error && <p role="alert" className="error">{error}</p>}
-      {success && <p className="success">{success}</p>}
+    <div aria-live="polite" className="messages">
+      {error && <p role="alert" className="msg msg-error">{error}</p>}
+      {success && <p className="msg msg-ok">{success}</p>}
     </div>
   );
 }

@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { request } from "../api";
 import { MoneyForm } from "../components/MoneyForm";
-import { formatINR } from "../lib/money";
 import { messageFor } from "../lib/errors";
+import { formatINR } from "../lib/money";
 import { useSession } from "../session";
 
 export function WalletPage() {
@@ -16,15 +16,17 @@ export function WalletPage() {
   useEffect(() => { if (expired) logout(); }, [expired, logout]);
 
   return (
-    <>
-      <section className="card balance" aria-labelledby="bal">
-        <h2 id="bal">Balance</h2>
-        {wallet.isPending && <p>Loading…</p>}
-        {wallet.isError && <p role="alert" className="error">{messageFor(wallet.error)}</p>}
-        {wallet.data && <p className="amount" aria-live="polite">{formatINR(wallet.data.balance)}</p>}
+    <div className="stack">
+      <section className="panel stat" aria-labelledby="bal">
+        <h2 id="bal" className="stat-label">Balance</h2>
+        {wallet.isPending && <p className="muted">Loading…</p>}
+        {wallet.isError && <p role="alert" className="msg msg-error">{messageFor(wallet.error)}</p>}
+        {wallet.data && <p className="stat-value" aria-live="polite">{formatINR(wallet.data.balance)}</p>}
       </section>
-      <MoneyForm title="Top up" path="/api/topups" submitLabel="Add money" />
-      <MoneyForm title="Spend" path="/api/spends" submitLabel="Pay" withMemo />
-    </>
+      <div className="cols">
+        <MoneyForm title="Top up" path="/api/topups" submitLabel="Add money" />
+        <MoneyForm title="Spend" path="/api/spends" submitLabel="Pay" withMemo />
+      </div>
+    </div>
   );
 }

@@ -53,13 +53,13 @@ export function MoneyForm({ title, path, submitLabel, withMemo }: Props) {
   }
 
   return (
-    <form onSubmit={submit} noValidate aria-label={title} className="card">
-      <h2>{title}</h2>
-      <Field label="Amount (₹)" inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="250.00" />
+    <form onSubmit={submit} noValidate aria-label={title} className="panel">
+      <h2 className="panel-title">{title}</h2>
+      <Field label="Amount (₹)" inputMode="decimal" enterKeyHint={withMemo ? "next" : "done"} autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="250.00" />
       {withMemo && (
         <Field label="Memo (optional)" maxLength={140} autoComplete="off" value={memo} onChange={(e) => setMemo(e.target.value)} hint="Up to 140 characters" />
       )}
-      <button type="submit" disabled={pending}>{pending ? "Working…" : submitLabel}</button>
+      <button type="submit" className="btn" disabled={pending}>{pending ? "Working…" : submitLabel}</button>
       <FormMessage error={error} success={success} />
     </form>
   );
