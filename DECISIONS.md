@@ -140,3 +140,6 @@ The brief defines only signup and login. Everything below is additional. It adds
 - **Web:** Vercel from the `web` folder, built with `VITE_API_URL` and `VITE_SITE_URL`.
 - **Cold start:** Render's free tier sleeps after 15 minutes without traffic, so the first request can take around a minute. The brief asks for `/health` to answer within 60 seconds of the first request, so the live site should be warmed up shortly before the checks.
 - **Secrets** (`DATABASE_URL`, `RESEND_API_KEY`) are typed into the host's own form by the owner and never committed or pasted into chat. `RESET_DEBUG_LINK` is deliberately not set in production.
+
+## Custom domain
+The web app is served at `https://teamwallet.formos.online` (a CNAME on the owner's Cloudflare DNS, set to DNS only so Vercel can issue its certificate). The Vercel address keeps working. The API allows both origins through `CORS_ORIGIN`, and reset emails link to the custom domain through `APP_URL`. The Vercel project builds from the `web` folder and deploys on every push to `main`.

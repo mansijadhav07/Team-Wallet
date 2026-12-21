@@ -8,7 +8,7 @@ Multi-tenant prepaid wallet with an append-only, digest-chained ledger. Built fo
 
 ## Deployed URLs
 - API: https://team-wallet-api.onrender.com (health check: `/health`)
-- Web: https://team-wallet-three.vercel.app
+- Web: https://teamwallet.formos.online (also reachable at https://team-wallet-three.vercel.app)
 
 The API runs on Render's free tier, which sleeps after 15 minutes without traffic. The first request after a pause can take up to a minute while it wakes up; after that it answers normally. Database: Neon Postgres.
 
