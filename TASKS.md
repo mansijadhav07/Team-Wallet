@@ -21,9 +21,9 @@ Legend: [x] done, [ ] pending, [~] in progress. Update with every commit.
 - [x] Concurrency tests (overdraft, same-key race, no chain fork, concurrent refunds) — 57 tests passing
 
 ## M3 — Read APIs and integrity
-- [ ] `/api/entries/:id`, `/api/ledger`, `/api/ledger/verify`
-- [ ] Tamper tests (changed field, deleted entry, swapped order)
-- [ ] Tenant isolation tests
+- [x] `/api/entries/:id`, `/api/ledger`, `/api/ledger/verify`
+- [x] Tamper tests (changed field, deleted entry, swapped order) — pure and against the DB
+- [x] Tenant isolation tests (92 tests passing)
 
 ## M4 — Frontend
 - [ ] Auth screens, wallet screen, ledger screen, refunds

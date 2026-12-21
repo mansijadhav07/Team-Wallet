@@ -52,3 +52,10 @@ Claude Code (Anthropic) was used for planning, scaffolding, writing code and tes
 - `idempotency_keys.response_body` is `json`, not `jsonb` (migration 002): jsonb reorders keys, so replays were not byte-identical to the first response. Found by the 25-way same-key test.
 - Refund 404 covers: unknown id, another business's spend, a TOPUP, and a REFUND — all return the same body.
 - Idempotency endpoint identity for refunds includes the spend id, so one key reused against a different spend is a 422.
+
+## M3 notes
+- `verifyChain` (pure, in `lib/digest.ts`) checks three things per entry in seq order: seq is `i+1`, `previousDigest` equals the previous entry's stored digest (or genesis), and the stored digest equals the recomputed hash. The first failing entry is reported.
+- Tamper tests run twice: on in-memory chains, and against the real database with the append-only trigger temporarily disabled (the only way to simulate someone editing rows directly).
+- Deleting the **last** entry of a day is undetectable from the day's chain alone (see assumption 10); a test documents this limit rather than hiding it.
+- `day` query values are validated strictly (`2026-02-30`, `2026-1-1`, timestamps, empty string are all 400).
+- `/api/ledger` and `/verify` return the `day` they used, including the IST default.
