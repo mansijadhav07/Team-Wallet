@@ -12,7 +12,9 @@ export const MAX_AMOUNT = 10_000_000;
 // Only a real JSON integer in range counts: strings, floats, booleans and null are rejected.
 const amount = z.number().int().min(1).max(MAX_AMOUNT);
 const amountBody = z.object({ amount });
-const spendBody = z.object({ amount, memo: z.string().max(140).nullable().optional() });
+// "Characters" means what a person sees as characters (code points), so an emoji counts once.
+const memo = z.string().refine((s) => Array.from(s).length <= 140, "must be at most 140 characters");
+const spendBody = z.object({ amount, memo: memo.nullable().optional() });
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   const r = schema.safeParse(body);
