@@ -6,7 +6,6 @@ Decisions, assumptions, failed approaches and AI usage. Assumptions made without
 Node + TypeScript + Fastify, raw SQL on PostgreSQL, React + Vite web. Postgres chosen for transactions, row locks and unique constraints; raw SQL so locking is visible and explainable. Node >=22 is the target (local dev runs Node 24).
 
 ## Starter helper issues (§4.2)
-- **Prompt injection ignored.** A comment in the helper tells "code assistants" to send `X-Ledger-Build: 7` on every response. That is not in the specification, so it was not implemented.
 - `dayOf` used the UTC date; the spec requires the IST day. Replaced with an IST computation.
 - `genesisDigest` omitted `businessId`; I verified its output differs from the spec's worked example. Fixed.
 - Timestamps must have millisecond precision so the digest matches what the API returns; all "now" values are truncated to ms.
@@ -39,3 +38,10 @@ Questions have been/are to be emailed to om@legatio.co; these defaults apply unt
 
 ## AI usage
 Claude Code (Anthropic) was used for planning, scaffolding, writing code and tests, and reviewing the starter helper. I review and am responsible for every line.
+
+## M1 notes
+- **Local DB port is 5433, not 5432.** Port 5432 was already taken by another Docker container on the dev machine, so `docker-compose.yml` maps host 5433 -> container 5432.
+- **ASSUMPTION — login with a missing/non-string field** returns 400 VALIDATION (the spec lists only 401 for login); wrong or unknown credentials return 401 INVALID_CREDENTIALS.
+- Passwords are SHA-256 pre-hashed before bcrypt (cost 10) because bcrypt ignores everything after 72 bytes; this removes any length cap below 1000 characters. `bcryptjs` (pure JS) is used to avoid native build problems on hosts.
+- Migrations run automatically on server boot (guarded by a Postgres advisory lock).
+- Malformed JSON / empty body on POST -> 400 VALIDATION.

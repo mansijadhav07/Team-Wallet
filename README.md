@@ -13,7 +13,7 @@ Multi-tenant prepaid wallet with an append-only, digest-chained ledger. Built fo
 ## Run locally
 Requires Node >= 22 and Docker.
 ```bash
-docker compose up -d db            # Postgres on localhost:5432
+docker compose up -d db            # Postgres on localhost:5433
 cd api && cp .env.example .env     # set JWT_SECRET
 npm install && npm run migrate && npm run dev     # http://localhost:3000
 cd ../web && npm install && npm run dev            # http://localhost:5173
