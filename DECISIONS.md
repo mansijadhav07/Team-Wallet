@@ -118,3 +118,8 @@ The owner supplied their own earlier project as the style reference. Only its pu
 - **Type:** Bricolage Grotesque for headings and numbers, Inter for body text (both self-hosted through fontsource, so there is no third-party font request).
 - **Motion:** floating pill navigation with a sliding active tab, morphing background blobs, a looping marquee, floating stickers, scroll-stacked step cards, counters that run when scrolled into view. All of it is switched off for people who prefer reduced motion.
 - **Kept on purpose:** standard control sizes (36px on desktop, 44px and 16px text on touch), every label and button name the tests rely on, and the API untouched. The decorative hero cards are hidden from screen readers so they cannot be mistaken for real ledger data.
+
+## Logo, background and the balance card
+- **Logo:** a wallet with a card tucked in, on a navy tile (`web/public/favicon.svg`, also inlined in `web/src/components/Brand.tsx`). `web/scripts/make-icons.mjs` renders the home-screen icons and the social preview image from that SVG, so they always match.
+- **Background:** a soft, light cool-grey gradient behind every page.
+- **Dark blue is used only on the wallet balance card.** The owner asked for the blue shade on that one card and for the rest of the app to stay as it was, so buttons, tabs, tiles and the login page keep the earlier palette.
