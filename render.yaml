@@ -1,0 +1,26 @@
+# Render Blueprint for the API. Values marked sync: false are typed into Render's form, never stored here.
+services:
+  - type: web
+    name: team-wallet-api
+    runtime: node
+    plan: free
+    rootDir: api
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL # Neon direct (not pooled) connection string
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        value: "Team Wallet <noreply@teamwallet.formos.online>"
+      - key: CORS_ORIGIN # the Vercel web address, set after the web app is deployed
+        sync: false
+      - key: APP_URL # the same Vercel web address, used in reset emails
+        sync: false
