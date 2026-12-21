@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ActionGuard } from "./actionGuard";
+import { entryDigest, genesisDigest, sha256hex, tamper, verifyChainLocal, type ChainEntry } from "./chain";
+import { csvCell, ledgerCsv, plainRupees } from "./csv";
+import { businessIdFromToken } from "./jwt";
+import { receiptText } from "./receipt";
+import { sha256Bytes } from "./sha256";
+import { amountInWords, rupeesInWords } from "./words";
 import { checkAmount, formatINR, parseRupees } from "./money";
 import { summarize, runningNet } from "./summary";
 import { formatIST, istToday, shiftDay } from "./time";
@@ -96,4 +102,125 @@ describe("summary", () => {
   it("totals by type and net", () => expect(summarize(list)).toEqual({ topups: 10000, spends: 3000, refunds: 500, net: 7500 }));
   it("running net follows seq", () => expect(runningNet(list).map((p) => p.net)).toEqual([10000, 7000, 7500]));
   it("empty day", () => expect(summarize([])).toEqual({ topups: 0, spends: 0, refunds: 0, net: 0 }));
+});
+
+describe("sha256 and the chain (spec worked example)", () => {
+  it("matches the digests printed in the brief", async () => {
+    const g = await genesisDigest("biz_demo", "2026-12-21");
+    expect(g).toBe("354c36834472c1f48a796d9a2cc807d6eb8c08280118585712572ef64795b114");
+    expect(await entryDigest(g, { id: "ent_001", type: "TOPUP", amount: 100000, createdAt: "2026-12-20T18:45:00.000Z" }, "biz_demo")).toBe(
+      "9da402d550c532b7fc85358ce15b50c1760b14408bf3ffb5ca7d2e84dd5b821b",
+    );
+  });
+  it("the no-Web-Crypto fallback agrees with Web Crypto, including multi-block and non-ASCII input", async () => {
+    const enc = new TextEncoder();
+    const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+    for (const text of ["", "abc", "x".repeat(55), "x".repeat(56), "x".repeat(64), "x".repeat(1000), "₹ रुपया 😀 \n line"]) {
+      expect(hex(sha256Bytes(enc.encode(text))), JSON.stringify(text.slice(0, 12))).toBe(await sha256hex(text));
+    }
+  });
+
+  async function chain(n = 5): Promise<ChainEntry[]> {
+    const out: ChainEntry[] = [];
+    let prev = await genesisDigest("biz_t", "2026-12-21");
+    for (let i = 1; i <= n; i++) {
+      const e = { id: `ent_${i}`, type: i % 2 ? "TOPUP" : "SPEND", amount: i * 100, createdAt: `2026-12-21T05:00:0${i}.000Z` };
+      const digest = await entryDigest(prev, e, "biz_t");
+      out.push({ ...e, seq: i, previousDigest: prev, digest });
+      prev = digest;
+    }
+    return out;
+  }
+  it("accepts an untouched chain and reports the last digest", async () => {
+    const c = await chain();
+    const r = await verifyChainLocal("biz_t", "2026-12-21", c);
+    expect(r).toMatchObject({ ok: true, count: 5, lastDigest: c[4]!.digest, firstBadEntryId: null });
+    expect(r.rows.every((x) => x.status === "ok")).toBe(true);
+  });
+  it("an empty day is ok with the genesis digest", async () => {
+    expect(await verifyChainLocal("biz_t", "2026-12-21", [])).toMatchObject({ ok: true, count: 0, lastDigest: await genesisDigest("biz_t", "2026-12-21") });
+  });
+  it("changed amount breaks at that entry with reason digest, later entries are marked after", async () => {
+    const c = tamper(await chain(), "change", 2, 99999);
+    const r = await verifyChainLocal("biz_t", "2026-12-21", c);
+    expect(r).toMatchObject({ ok: false, firstBadEntryId: "ent_3" });
+    expect(r.rows.map((x) => x.status)).toEqual(["ok", "ok", "bad", "after", "after"]);
+    expect(r.rows[2]!.reason).toBe("digest");
+  });
+  it("removed middle entry is caught at the next entry (seq)", async () => {
+    const r = await verifyChainLocal("biz_t", "2026-12-21", tamper(await chain(), "remove", 1));
+    expect(r).toMatchObject({ ok: false, firstBadEntryId: "ent_3" });
+    expect(r.rows[1]!.reason).toBe("seq");
+  });
+  it("swapped neighbours are caught at the first swapped position", async () => {
+    const r = await verifyChainLocal("biz_t", "2026-12-21", tamper(await chain(), "swap", 1));
+    expect(r).toMatchObject({ ok: false, firstBadEntryId: "ent_3" });
+  });
+  it("a removed LAST entry cannot be detected (known limit of a chain)", async () => {
+    expect((await verifyChainLocal("biz_t", "2026-12-21", tamper(await chain(), "remove", 4))).ok).toBe(true);
+  });
+  it("tamper never mutates the original", async () => {
+    const c = await chain();
+    const before = JSON.stringify(c);
+    tamper(c, "change", 0, 1); tamper(c, "remove", 0); tamper(c, "swap", 0);
+    expect(JSON.stringify(c)).toBe(before);
+  });
+});
+
+describe("amount in words (Indian system)", () => {
+  it.each([
+    [25050, "Two hundred fifty rupees and fifty paise only"],
+    [10_000_000, "One lakh rupees only"],
+    [12_550_000, "One lakh twenty-five thousand five hundred rupees only"],
+    [100, "One rupee only"],
+    [1, "One paisa only"],
+    [101, "One rupee and one paisa only"],
+    [150_000_000, "Fifteen lakh rupees only"],
+    [1_000_000_000, "One crore rupees only"],
+    [123_456_789_00, "Twelve crore thirty-four lakh fifty-six thousand seven hundred eighty-nine rupees only"],
+    [0, "Zero rupees only"],
+  ])("%d paise", (p, text) => expect(amountInWords(p)).toBe(text));
+  it("rupeesInWords handles round numbers", () => {
+    expect(rupeesInWords(1000)).toBe("one thousand");
+    expect(rupeesInWords(99999)).toBe("ninety-nine thousand nine hundred ninety-nine");
+  });
+});
+
+describe("csv", () => {
+  it("escapes commas, quotes and newlines", () => {
+    expect(csvCell('a,b')).toBe('"a,b"');
+    expect(csvCell('say "hi"')).toBe('"say ""hi"""');
+    expect(csvCell("two\nlines")).toBe('"two\nlines"');
+    expect(csvCell(null)).toBe("");
+    expect(csvCell(42)).toBe("42");
+  });
+  it("neutralises spreadsheet formulas typed into a memo", () => {
+    for (const bad of ["=1+1", "+cmd", "-2", "@SUM(A1)"]) expect(csvCell(bad).startsWith("'"), bad).toBe(true);
+  });
+  it("formats paise to plain rupees without floats", () => {
+    expect(plainRupees(125050)).toBe("1250.50");
+    expect(plainRupees(5)).toBe("0.05");
+  });
+  it("builds a header plus one row per entry", () => {
+    const e = { id: "ent_1", type: "SPEND" as const, amount: 125050, memo: "Tea, snacks", refundOf: null, createdAt: "2026-12-20T18:45:00.000Z", day: "2026-12-21", seq: 1, previousDigest: "p", digest: "d" };
+    const lines = ledgerCsv([e]).trimEnd().split("\r\n");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^seq,id,type,amount_rupees,amount_paise,memo/);
+    expect(lines[1]).toContain('1,ent_1,SPEND,1250.50,125050,"Tea, snacks"');
+    expect(lines[1]).toContain("21 Dec 2026, 12:15:00");
+  });
+});
+
+describe("jwt and receipt", () => {
+  const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  it("reads the business id from the token payload", () => {
+    expect(businessIdFromToken(`h.${b64({ biz: "biz_abc", sub: "usr_1" })}.s`)).toBe("biz_abc");
+  });
+  it("returns null for junk", () => {
+    for (const bad of [null, "", "abc", "a.b.c", "a.!!!.c"]) expect(businessIdFromToken(bad as string | null), String(bad)).toBeNull();
+  });
+  it("receipt text carries the proof fields", () => {
+    const t = receiptText({ id: "ent_9", type: "SPEND", amount: 125050, memo: "Tea", refundOf: null, createdAt: "2026-12-20T18:45:00.000Z", day: "2026-12-21", seq: 2, previousDigest: "aaa", digest: "bbb" }, "biz_x");
+    for (const part of ["ent_9", "Payment", "₹1,250.50", "125050 paise", "Memo: Tea", "biz_x", "Previous digest: aaa", "Digest: bbb", "2026-12-21"]) expect(t).toContain(part);
+  });
 });

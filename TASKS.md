@@ -42,6 +42,13 @@ Legend: [x] done, [ ] pending, [~] in progress. Update with every commit.
 - [x] Animated balance, dashboard summary, day chart, refund dialog, toasts, skeleton loaders
 - [x] All browser checks green on the new UI (10 flows, 11 device profiles)
 
+## M4d: Distinctive features (requested)
+- [x] Verify it yourself: in-browser SHA-256 chain check, compared with the server, plus a local tamper demo
+- [x] Proof receipts (copy text, download JSON, digest recomputed on open)
+- [x] Rupee smart input: amount in words (lakh/crore), quick amounts, balance-after preview
+- [x] CSV export and printable statement
+- [x] 41 web unit tests, 16 browser flow checks, 11-device responsive check including the new panels
+
 ## M5: Ship
 - [x] Compliance audit against docs/REQUIREMENTS.md (see docs/COMPLIANCE.md)
 - [x] Full test run (102 API, 10 web unit, e2e and responsive browser checks)

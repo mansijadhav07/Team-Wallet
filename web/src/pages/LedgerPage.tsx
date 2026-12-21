@@ -1,25 +1,31 @@
-import { BookOpen, ChevronLeft, ChevronRight, ShieldAlert, ShieldCheck } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Download, Printer, ShieldAlert, ShieldCheck } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Suspense, lazy, useState } from "react";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { AMOUNT_COLOR, ENTRY_LABEL, EntryIcon } from "@/components/EntryIcon";
+import { ReceiptDialog } from "@/components/ReceiptDialog";
 import { RefundDialog } from "@/components/RefundDialog";
+import { VerifyPanel } from "@/components/VerifyPanel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDayLedger, useVerify } from "@/hooks";
+import { downloadFile } from "@/lib/browser";
+import { ledgerCsv } from "@/lib/csv";
 import { messageFor } from "@/lib/errors";
 import { formatINR } from "@/lib/money";
 import { summarize } from "@/lib/summary";
 import { formatIST, istToday, shiftDay } from "@/lib/time";
+import { useSession } from "@/session";
 import { cn } from "@/lib/utils";
 
 // The chart library is large, so it is only fetched when a ledger with entries is shown.
 const LedgerChart = lazy(() => import("@/components/LedgerChart"));
 
 export function LedgerPage() {
+  const { businessId } = useSession();
   const [day, setDay] = useState(istToday);
   const dayOk = /^\d{4}-\d{2}-\d{2}$/.test(day);
   const ledger = useDayLedger(day);
@@ -37,7 +43,17 @@ export function LedgerPage() {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-6">
-      <Card className="py-4">
+      <section className="hidden print:block" aria-label="Statement heading">
+        <h2 className="text-xl font-semibold">Team Wallet statement</h2>
+        <p className="text-sm">Day (IST): {day}</p>
+        {businessId && <p className="font-mono text-xs">Business: {businessId}</p>}
+        <p className="text-sm">
+          Ledger check: {verify.data ? (verify.data.ok ? `Verified, ${verify.data.count} entries` : `Broken at entry ${verify.data.firstBadEntryId}`) : "not available"}.
+          {" "}Amounts in Indian rupees (INR), times in India Standard Time (IST).
+        </p>
+      </section>
+
+      <Card className="py-4 print:hidden">
         <CardContent className="flex flex-wrap items-end gap-x-6 gap-y-4">
           <div className="grid w-full max-w-72 gap-1.5">
             <Label htmlFor="ledger-day">Day (IST)</Label>
@@ -74,10 +90,19 @@ export function LedgerPage() {
             </AnimatePresence>
             {verify.data && <span className="text-sm text-muted-foreground">{verify.data.count} {verify.data.count === 1 ? "entry" : "entries"}</span>}
           </p>
+          <div className="flex flex-wrap gap-2 sm:ml-auto">
+            <Button type="button" variant="outline" disabled={entries.length === 0}
+              onClick={() => downloadFile(`team-wallet-ledger-${day}.csv`, "text/csv", ledgerCsv(ledger.data?.entries ?? []), true)}>
+              <Download aria-hidden="true" /> Download CSV
+            </Button>
+            <Button type="button" variant="outline" disabled={entries.length === 0} onClick={() => window.print()}>
+              <Printer aria-hidden="true" /> Print statement
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4 print:grid-cols-4">
         {tiles.map((t) => (
           <Card key={t.label} className="min-w-0 gap-1 py-3.5 sm:py-4">
             <CardHeader className="px-3.5 pb-0 sm:px-4"><p className="text-xs font-medium text-muted-foreground">{t.label}</p></CardHeader>
@@ -101,7 +126,7 @@ export function LedgerPage() {
       )}
 
       {entries.length > 1 && (
-        <Card className="gap-2 py-4">
+        <Card className="gap-2 py-4 print:hidden">
           <CardHeader className="px-4 pb-0"><CardTitle className="text-base">Net movement through the day</CardTitle></CardHeader>
           <CardContent className="px-2 sm:px-4">
             <Suspense fallback={<Skeleton className="h-44 w-full sm:h-52" />}>
@@ -111,8 +136,12 @@ export function LedgerPage() {
         </Card>
       )}
 
+      {ledger.data && businessId && (
+        <VerifyPanel entries={ledger.data.entries} day={day} businessId={businessId} server={verify.data} />
+      )}
+
       {entries.length > 0 && (
-        <Card className="gap-0 overflow-hidden py-0">
+        <Card className="gap-0 overflow-hidden py-0 print:border-0 print:shadow-none">
           <ul key={day} className="entries divide-y" aria-label={`Entries for ${day}, newest first`}>
             {entries.map((e, i) => (
               <motion.li
@@ -120,7 +149,7 @@ export function LedgerPage() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25, delay: Math.min(i, 8) * 0.035, ease: "easeOut" }}
-                className="flex gap-3 px-4 py-4"
+                className="flex gap-3 px-4 py-4 print:break-inside-avoid"
               >
                 <EntryIcon type={e.type} />
                 <div className="min-w-0 flex-1">
@@ -138,7 +167,10 @@ export function LedgerPage() {
                   {e.memo && <p className="mt-1.5 text-sm break-words">{e.memo}</p>}
                   {e.refundOf && <p className="mt-1 text-xs break-all text-muted-foreground">Refund of {e.refundOf}</p>}
                   <p className="mt-1 font-mono text-xs break-all text-muted-foreground">{e.id}</p>
-                  {e.type === "SPEND" && <div className="mt-3"><RefundDialog spend={e} /></div>}
+                  <div className="mt-3 flex flex-wrap gap-2 print:hidden">
+                    {e.type === "SPEND" && <RefundDialog spend={e} />}
+                    <ReceiptDialog entry={e} />
+                  </div>
                 </div>
               </motion.li>
             ))}

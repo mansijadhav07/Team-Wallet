@@ -58,8 +58,8 @@ export function WalletPage({ onOpenLedger }: { onOpenLedger: () => void }) {
       </motion.section>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-6 md:grid-cols-2">
-        <MoneyForm title="Top up" description="Add money to your balance" icon={<PlusCircle className="size-[18px]" />} path="/api/topups" submitLabel="Add money" />
-        <MoneyForm title="Spend" description="Pay from your balance" icon={<HandCoins className="size-[18px]" />} path="/api/spends" submitLabel="Pay" withMemo />
+        <MoneyForm title="Top up" description="Add money to your balance" icon={<PlusCircle className="size-[18px]" />} path="/api/topups" submitLabel="Add money" effect="add" quick={[500, 1000, 5000, 10000, 50000]} />
+        <MoneyForm title="Spend" description="Pay from your balance" icon={<HandCoins className="size-[18px]" />} path="/api/spends" submitLabel="Pay" withMemo effect="subtract" quick={[100, 250, 500, 1000, 2500]} />
       </div>
 
       <Card className="gap-0 py-0">

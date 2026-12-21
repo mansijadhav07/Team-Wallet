@@ -14,7 +14,7 @@ const STEPS = [
   { icon: Wallet, title: "Top up", text: "Add money to your balance in rupees and paise." },
   { icon: Clock, title: "Pay", text: "Spend from the balance with an optional note. A payment is refused if the balance is too low." },
   { icon: Undo2, title: "Refund", text: "Return all or part of any payment." },
-  { icon: ShieldCheck, title: "Check the ledger", text: "Each day's entries are chained together with SHA-256, so a changed, removed or reordered entry is flagged." },
+  { icon: ShieldCheck, title: "Check the ledger", text: "Each day's entries are chained together with SHA-256, so a changed, removed or reordered entry is flagged. You can re-check the chain yourself in your browser, save receipts, export a day as CSV, and print a statement." },
 ];
 
 const rise = (i: number) => ({ initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.4, delay: 0.08 * i, ease: "easeOut" as const } });

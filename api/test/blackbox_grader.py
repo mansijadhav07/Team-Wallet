@@ -41,7 +41,7 @@ tok, biz, email = new_biz()
 s, j, _ = call("POST", "/api/signup", {"businessName": "X", "email": email, "password": "password123"}); ok("duplicate email 409 EMAIL_TAKEN", s == 409 and j["code"] == "EMAIL_TAKEN")
 for bad in [{"businessName": "X", "email": "a@b.co", "password": "short"}, {"email": "a@b.co", "password": "password123"}, {"businessName": "X", "password": "password123"}, {"businessName": "X", "email": "a@b.co"}, {"businessName": "X", "email": "notanemail", "password": "password123"}]:
     s, j, _ = call("POST", "/api/signup", bad); ok(f"signup 400 VALIDATION {list(bad)}", s == 400 and j["code"] == "VALIDATION")
-s, j, _ = call("POST", "/api/signup", {"businessName": "X", "email": "p8@b.co", "password": "12345678"}); ok("8-char password accepted", s == 201)
+s, j, _ = call("POST", "/api/signup", {"businessName": "X", "email": f"p8-{uuid.uuid4().hex[:10]}@b.co", "password": "12345678"}); ok("8-char password accepted", s == 201)
 s, j1, _ = call("POST", "/api/login", {"email": email, "password": "wrong-password"}); s2, j2, _ = call("POST", "/api/login", {"email": "nobody@example.com", "password": "wrong-password"})
 ok("login wrong pw and unknown email: same 401 body", s == 401 and s2 == 401 and j1 == j2 and j1["code"] == "INVALID_CREDENTIALS")
 s, j, _ = call("POST", "/api/login", {"email": email, "password": "password123"}); ok("login 200 token", s == 200 and "token" in j)

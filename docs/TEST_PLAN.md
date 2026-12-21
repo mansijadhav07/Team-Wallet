@@ -26,3 +26,9 @@ All automated tests pass; compliance audit against docs/REQUIREMENTS.md complete
 ## Browser checks (automated, `web/e2e/`)
 - `e2e.mjs`: signup, keyboard-only top-up, Indian formatting, double-click Pay sends one request, lost reply then retry reuses the key, plain-words errors, ledger Verified and IST, refund refusal and success, clean switching (every DOM change after logout inspected), labelled inputs.
 - `responsive.mjs`: 11 device profiles from 320 px to 2560 px (iPhone SE, Android, iPhone 14 and Pro Max, iPhone landscape, iPad portrait and Pro, laptop, desktop, Full HD, ultrawide). Asserts no horizontal overflow on login, wallet and ledger (with a refund form open), inputs 16px or larger and buttons 44px or taller on touch devices (stops iOS zoom on focus), compact controls (36px) on desktop, `lang="en-IN"`, and `noindex` on logged-in screens.
+
+## Added features (front end only)
+- Unit (`web/src/lib/lib.test.ts`, 41 tests): the worked example digests in the browser implementation, JS SHA-256 fallback equals Web Crypto (including multi-block and non-ASCII), tamper cases (changed field, removed entry, swapped order, removed last entry is undetectable), amount in words, CSV escaping and formula neutralising, token parsing, receipt text.
+- Browser (`e2e.mjs`): verify panel agrees with the server, tamper demo, receipt digest check, CSV download contents, print stylesheet hides app chrome, amount in words, quick amounts, balance-after preview and the over-balance warning.
+- Devices (`responsive.mjs`): the verify panel, tamper demo and receipt dialog at 320 to 2560 px; tap targets of toggles and selects on touch devices.
+- Black-box (`api/test/blackbox_grader.py`): 103 API checks written from the PDF alone.

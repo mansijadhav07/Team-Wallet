@@ -71,6 +71,9 @@ Status: PASS (automated test), MANUAL (checked by hand or in a real browser), OP
 | Plain-words errors next to the form | PASS | web/e2e |
 | Keyboard, labels, 360 px | PASS | web/e2e (360 px, labels, keyboard top-up) |
 
+## Beyond the brief
+Verify-it-yourself, receipts, rupee smart input, CSV export and print statement are front-end only and use the existing endpoints, so the graded API contract is unchanged (see DECISIONS.md). The 103-check black-box script in `api/test/blackbox_grader.py` confirms the API against the PDF independently of the project's own tests.
+
 ## Deployment and submission
 | Item | Status |
 |---|---|

@@ -1,5 +1,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 const URL = process.env.WEB_URL ?? "http://localhost:5173";
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
@@ -38,6 +39,20 @@ await page.keyboard.press("Enter");
 await page.getByText("₹1,00,000.00").first().waitFor();
 ok("keyboard-only top-up; balance shown as ₹1,00,000.00");
 
+// --- rupee smart input: amount in words, quick amounts, balance preview ---
+{
+  const form = page.getByRole("form", { name: "Spend" });
+  await form.getByLabel("Amount (₹)").fill("125000.5");
+  await form.getByText("Up to ₹1,00,000.00 at a time").waitFor();
+  await form.getByLabel("Amount (₹)").fill("12550");
+  await form.getByText("Twelve thousand five hundred fifty rupees only").waitFor();
+  await form.getByRole("button", { name: "₹500", exact: true }).click();
+  assert.equal(await form.getByLabel("Amount (₹)").inputValue(), "500");
+  await form.getByText("Balance after: ₹99,500.00").waitFor();
+  await form.getByLabel("Amount (₹)").fill("");
+  ok("amount in words (lakh system), quick amount chip, balance-after preview");
+}
+
 // --- double-click Pay => one entry ---
 const spendForm = page.getByRole("form", { name: "Spend" });
 await spendForm.getByLabel("Amount (₹)").fill("250.50");
@@ -71,13 +86,14 @@ ok("lost reply + automatic retry reuses the key; charged once (₹99,739.50)");
 
 // --- insufficient funds message ---
 await spendForm.getByLabel("Amount (₹)").fill("100000");
+await spendForm.getByText(/more than your current balance of ₹99,739.50/).waitFor();
 await spendForm.getByRole("button", { name: "Pay" }).click();
 await spendForm.getByText("Not enough balance for this payment").waitFor();
 ok("INSUFFICIENT_FUNDS shown as plain words next to the spend form");
 
 // --- ledger ---
 await page.getByRole("button", { name: "Ledger", exact: true }).click();
-await page.getByText("Verified").waitFor();
+await page.getByText("Verified", { exact: true }).waitFor();
 const today = await page.getByLabel("Day (IST)").inputValue();
 const istNow = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 assert.equal(today, istNow, "day picker defaults to today in IST");
@@ -87,6 +103,53 @@ assert.match(items[0], /#3/); assert.match(items[2], /#1/);
 assert.match(items[0], /IST/);
 await noOverflow("ledger");
 ok("ledger: Verified, IST default day, newest first, IST times, fits 360px");
+
+// --- Verify it yourself, tamper demo, receipts, CSV, print ---
+await page.getByRole("button", { name: "Check in this browser" }).click();
+await page.getByText(/in your browser\. The chain is intact and it matches the server's answer/).waitFor();
+await page.getByText("Show the chain").click();
+const chainItems = page.getByRole("list", { name: /Digest chain/ }).first().getByRole("listitem");
+assert.equal(await chainItems.count(), 3);
+ok("browser recomputes the SHA-256 chain and agrees with the server");
+
+await page.getByText("Try breaking it").click();
+await page.getByRole("button", { name: "Tamper with the copy" }).click();
+await page.getByText(/^Broken at entry ent_/).first().waitFor();
+await page.getByText(/follows a broken entry/).first().waitFor();
+await page.getByText("Verified", { exact: true }).waitFor(); // the real ledger is untouched
+await page.getByLabel("What to do").selectOption("remove");
+await page.getByLabel("Which entry").selectOption({ index: 2 }); // the very last entry
+await page.getByRole("button", { name: "Tamper with the copy" }).click();
+await page.getByText(/cannot be caught from the chain alone/).waitFor();
+await page.getByLabel("What to do").selectOption("swap");
+await page.getByLabel("Which entry").selectOption({ index: 0 });
+await page.getByRole("button", { name: "Tamper with the copy" }).click();
+await page.getByText(/^Broken at entry ent_/).first().waitFor();
+ok("tamper demo: changed amount and swapped order break the chain, removing the last entry is honestly reported as undetectable, real ledger stays Verified");
+
+await page.getByRole("button", { name: "Receipt for entry number 1" }).click();
+await page.getByText(/Digest check: matches/).waitFor();
+await page.getByRole("dialog").getByRole("button", { name: "Copy receipt" }).waitFor();
+await page.keyboard.press("Escape");
+await page.getByRole("dialog").waitFor({ state: "hidden" });
+ok("receipt dialog recomputes the digest in the browser");
+
+const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download CSV" }).click()]);
+assert.match(dl.suggestedFilename(), /^team-wallet-ledger-\d{4}-\d{2}-\d{2}\.csv$/);
+const csv = readFileSync(await dl.path(), "utf8").replace(/^\uFEFF/, "");
+const lines = csv.trimEnd().split("\r\n");
+assert.equal(lines.length, 4, "header plus 3 entries");
+assert.match(lines[0], /^seq,id,type,amount_rupees,amount_paise,memo/);
+assert.match(lines[2], /,SPEND,250\.50,25050,alpha-secret,/);
+ok("CSV download: header plus one row per entry, rupees from integer paise");
+
+await page.emulateMedia({ media: "print" });
+assert.equal(await page.locator("header").isVisible(), false, "app header must be hidden when printing");
+assert.equal(await page.getByRole("button", { name: "Download CSV" }).isVisible(), false);
+await page.getByText("Team Wallet statement").waitFor();
+await page.locator("ul.entries > li").first().waitFor();
+await page.emulateMedia({ media: "screen" });
+ok("print statement hides app chrome and shows a statement heading");
 
 // --- refunds (a dialog) ---
 const spendRow = page.locator("ul.entries > li", { hasText: "alpha-secret" });
@@ -123,7 +186,8 @@ await page.getByText("₹0.00").first().waitFor();
 await page.getByRole("button", { name: "Ledger", exact: true }).click();
 await page.getByText("No entries on this day.").waitFor();
 const seen = await page.evaluate(() => window.__seen);
-const leak = seen.find((t) => /alpha-secret|99,739|99,790|1,00,000|Alpha/.test(t));
+// The fixed form hint also contains "1,00,000", so it is removed first; every other trace of Alpha's data still counts.
+const leak = seen.find((t) => /alpha-secret|99,739|99,790|1,00,000|Alpha/.test(t.replaceAll("Up to ₹1,00,000.00 at a time", "")));
 assert.equal(leak, undefined, "Alpha's data appeared for Beta: " + leak);
 ok(`clean switching: ${seen.length} DOM snapshots after logout, none contained the previous business's data`);
 

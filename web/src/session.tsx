@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { businessIdFromToken } from "./lib/jwt";
 import { type ReactNode, createContext, useCallback, useContext, useMemo, useState } from "react";
 
 const STORAGE_KEY = "tw_token";
@@ -6,6 +7,8 @@ const newSid = () => globalThis.crypto?.randomUUID?.() ?? String(Math.random());
 
 interface Session {
   token: string | null;
+  /** Read from the token; used only for receipts and the in-browser chain check. */
+  businessId: string | null;
   /** Changes on every login/logout. It prefixes every query key and keys the whole UI tree. */
   sid: string;
   login(token: string): void;
@@ -39,7 +42,7 @@ export function SessionProvider({ children }: { children: (s: Session) => ReactN
   }, []);
 
   const value = useMemo<Session>(
-    () => ({ ...state, login: (t) => swap(t), logout: () => swap(null) }),
+    () => ({ ...state, businessId: businessIdFromToken(state.token), login: (t) => swap(t), logout: () => swap(null) }),
     [state, swap],
   );
   return (

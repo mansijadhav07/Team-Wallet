@@ -69,7 +69,7 @@ for (const [name, vp] of profiles) {
   else { check(m.btns.every((h) => h <= 40), `desktop wallet buttons oversized: ${m.btns}`); }
   await page.screenshot({ path: `${OUT}/${tag}_wallet.png`, fullPage: true });
 
-  await page.getByRole("button", { name: "Ledger", exact: true }).click(); await page.getByText("Verified").waitFor();
+  await page.getByRole("button", { name: "Ledger", exact: true }).click(); await page.getByText("Verified", { exact: true }).waitFor();
   await page.locator("ul.entries > li").first().waitFor();
   check((await overflow()) <= 0, `ledger overflows by ${await overflow()}px: ` + JSON.stringify(await offenders()));
   // open a refund form to check the inline row too
@@ -79,6 +79,34 @@ for (const [name, vp] of profiles) {
   const dlg = await page.getByRole("dialog").boundingBox();
   check(dlg && dlg.x >= 0 && dlg.x + dlg.width <= vp.width + 0.5, `dialog does not fit the viewport: ${JSON.stringify(dlg)}`);
   await page.screenshot({ path: `${OUT}/${tag}_ledger.png`, fullPage: true });
+
+  // Verify panel (chain, tamper demo) and receipt dialog
+  await page.keyboard.press("Escape"); await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await page.getByText("Show the chain").click(); await page.getByText("Try breaking it").click();
+  await page.getByRole("button", { name: "Check in this browser" }).click(); await page.getByText(/The chain is intact/).waitFor();
+  await page.getByRole("button", { name: "Tamper with the copy" }).click(); await page.getByText(/^Broken at entry/).first().waitFor();
+  await page.waitForTimeout(500);
+  check((await overflow()) <= 0, "verify panel expanded overflows: " + JSON.stringify(await offenders()));
+  const lm = await page.evaluate(() => ({
+    btns: [...document.querySelectorAll("button:not([data-nav])")].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)),
+    sums: [...document.querySelectorAll("summary")].map((x) => Math.round(x.getBoundingClientRect().height)),
+    selects: [...document.querySelectorAll("select")].map((x) => ({ fs: parseFloat(getComputedStyle(x).fontSize), h: Math.round(x.getBoundingClientRect().height) })),
+  }));
+  if (touch) {
+    check(lm.btns.every((h) => h >= 44), `ledger touch buttons under 44px: ${[...new Set(lm.btns)]}`);
+    check(lm.sums.every((h) => h >= 44), `summary toggles under 44px: ${lm.sums}`);
+    check(lm.selects.every((x) => x.fs >= 16 && x.h >= 44), `selects too small on touch: ${JSON.stringify(lm.selects)}`);
+  } else {
+    check(lm.btns.every((h) => h <= 40), `desktop ledger buttons oversized: ${[...new Set(lm.btns)]}`);
+  }
+  await page.screenshot({ path: `${OUT}/${tag}_verify.png`, fullPage: true });
+  await page.getByRole("button", { name: /Receipt for entry number 1/ }).click();
+  await page.getByText(/Digest check: matches/).waitFor();
+  const rb = await page.getByRole("dialog").boundingBox();
+  check(rb && rb.x >= 0 && rb.x + rb.width <= vp.width + 0.5 && rb.y >= 0 && rb.y + rb.height <= vp.height + 0.5, `receipt dialog does not fit the viewport: ${JSON.stringify(rb)} in ${vp.width}x${vp.height}`);
+  check((await overflow()) <= 0, "receipt dialog overflows horizontally");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${OUT}/${tag}_receipt.png` });
   await ctx.close();
 }
 await browser.close();

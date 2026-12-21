@@ -28,7 +28,7 @@ export function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="safe-top sticky top-0 z-20 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+      <header className="safe-top sticky top-0 z-20 print:hidden border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
         <div className="safe-x mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-4 sm:flex-nowrap">
           <div className="flex items-center gap-2.5 py-3">
             <BrandMark />
@@ -59,7 +59,7 @@ export function App() {
       </header>
 
       <main className="safe-x mx-auto w-full max-w-5xl flex-1 py-5 sm:py-8">
-        <h1 className="mb-4 text-xl font-semibold tracking-tight sm:mb-6 sm:text-2xl">{tab === "wallet" ? "Wallet" : "Ledger"}</h1>
+        <h1 className="mb-4 text-xl font-semibold tracking-tight sm:mb-6 sm:text-2xl print:hidden">{tab === "wallet" ? "Wallet" : "Ledger"}</h1>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }}>
             {tab === "wallet" ? <WalletPage onOpenLedger={() => setTab("ledger")} /> : <LedgerPage />}

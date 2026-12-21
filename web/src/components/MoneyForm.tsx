@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ActionGuard } from "@/lib/actionGuard";
 import { messageFor } from "@/lib/errors";
-import { checkAmount, formatINR } from "@/lib/money";
+import { useWallet } from "@/hooks";
+import { MAX_PAISE, checkAmount, formatINR, parseRupees } from "@/lib/money";
+import { amountInWords } from "@/lib/words";
 import { useSession } from "@/session";
 import { Field, FormMessage } from "./Field";
 
@@ -17,10 +19,14 @@ interface Props {
   path: string;
   submitLabel: string;
   withMemo?: boolean;
+  /** One-tap amounts in rupees. */
+  quick: number[];
+  /** Whether the entry raises or lowers the balance, for the "balance after" line. */
+  effect: "add" | "subtract";
 }
 
 /** Top-up and spend share this form. One guard per form: one submit = one Idempotency-Key. */
-export function MoneyForm({ title, description, icon, path, submitLabel, withMemo }: Props) {
+export function MoneyForm({ title, description, icon, path, submitLabel, withMemo, quick, effect }: Props) {
   const { token, sid, logout } = useSession();
   const qc = useQueryClient();
   const guard = useRef(new ActionGuard());
@@ -29,6 +35,14 @@ export function MoneyForm({ title, description, icon, path, submitLabel, withMem
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const wallet = useWallet();
+
+  // Live helpers under the amount box. They only advise; the server decides.
+  const parsed = parseRupees(amount);
+  const valid = parsed !== null && parsed >= 1 && parsed <= MAX_PAISE;
+  const balance = wallet.data?.balance;
+  const after = valid && balance !== undefined ? (effect === "add" ? balance + parsed : balance - parsed) : null;
+  const rupees = (r: number) => `₹${new Intl.NumberFormat("en-IN").format(r)}`;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -70,7 +84,33 @@ export function MoneyForm({ title, description, icon, path, submitLabel, withMem
       </CardHeader>
       <CardContent>
         <form onSubmit={submit} noValidate aria-label={title} className="grid gap-4">
-          <Field label="Amount (₹)" prefix="₹" inputMode="decimal" enterKeyHint={withMemo ? "next" : "done"} autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="250.00" />
+          <div className="grid gap-2">
+            <Field
+              label="Amount (₹)"
+              prefix="₹"
+              inputMode="decimal"
+              enterKeyHint={withMemo ? "next" : "done"}
+              autoComplete="off"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="250.00"
+              hint={valid ? amountInWords(parsed) : `Up to ${formatINR(MAX_PAISE)} at a time`}
+            />
+            <div role="group" aria-label="Quick amounts" className="flex flex-wrap gap-2">
+              {quick.map((r) => (
+                <Button key={r} type="button" variant="outline" size="sm" onClick={() => { setAmount(String(r)); setError(null); setSuccess(null); }}>
+                  {rupees(r)}
+                </Button>
+              ))}
+            </div>
+            {after !== null && (
+              <p className={after < 0 ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"}>
+                {after < 0
+                  ? `This is more than your current balance of ${formatINR(balance ?? 0)}, so it will be refused.`
+                  : `Balance after: ${formatINR(after)}`}
+              </p>
+            )}
+          </div>
           {withMemo && (
             <Field label="Memo (optional)" maxLength={140} autoComplete="off" value={memo} onChange={(e) => setMemo(e.target.value)} hint="Up to 140 characters" />
           )}

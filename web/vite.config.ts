@@ -38,7 +38,7 @@ function seo(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), seo()],
-  resolve: { alias: { "@": path.resolve(__dirname, "src") } },
+  resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   // In development the web app calls /api on its own origin and Vite forwards it to the API.
   server: { proxy: { "/api": "http://localhost:3000" } },
   build: { target: "es2022", sourcemap: false },
