@@ -17,8 +17,8 @@ Node + TypeScript + Fastify, raw SQL on PostgreSQL, React + Vite web. Postgres c
 - DB trigger blocks UPDATE/DELETE on `ledger_entries`.
 - Balance is `SUM` over the ledger each time; no stored balance.
 
-## Assumptions (no reply from assessors yet)
-Questions have been/are to be emailed to om@legatio.co; these defaults apply until answered.
+## Assumptions (made without asking the assessors)
+The assessors were not emailed and work did not wait for a reply. Every point below was open in the brief, so the stated default was chosen and built. Any of them can be changed quickly if the assessors say otherwise.
 1. **ASSUMPTION: refund limit is cumulative.** Total refunds of one spend may not exceed the spend amount (partial refunds allowed, repeated).
 2. **ASSUMPTION: replay of errors.** The stored response for a key is replayed for 201, 404 and 409 outcomes. 400 and 401 are not stored, so a client can fix the request and reuse the key. A key first used with an invalid body is therefore not "burned".
 3. **ASSUMPTION: amount parsing.** An amount is valid only if the JSON value is a number that is a safe integer in 1..10,000,000. `100.0` parses to `100` in JSON and is accepted; `"100"`, `100.5`, `true`, `null` are rejected with 400 VALIDATION.

@@ -11,13 +11,23 @@ Multi-tenant prepaid wallet with an append-only, digest-chained ledger. Built fo
 - Web: _TBD_
 
 ## Run locally
-Requires Node >= 22 and Docker.
+Requires Node >= 22 and Docker (Docker Desktop must be running).
 ```bash
-docker compose up -d db            # Postgres on localhost:5433
-cd api && cp .env.example .env     # set JWT_SECRET
-npm install && npm run migrate && npm run dev     # http://localhost:3000
-cd ../web && npm install && npm run dev            # http://localhost:5173
+# 1. database (Postgres on localhost:5433)
+docker compose up -d db
+
+# 2. API on http://localhost:3000 (migrations run automatically on start)
+cd api
+cp .env.example .env        # then set JWT_SECRET to any long random string
+npm install
+npm run dev
+
+# 3. web app on http://localhost:5173 (in a second terminal; it proxies /api to the API)
+cd web
+npm install
+npm run dev
 ```
+Open http://localhost:5173 .
 
 ## Tests
 ```bash
