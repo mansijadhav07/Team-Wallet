@@ -45,3 +45,10 @@ Claude Code (Anthropic) was used for planning, scaffolding, writing code and tes
 - Passwords are SHA-256 pre-hashed before bcrypt (cost 10) because bcrypt ignores everything after 72 bytes; this removes any length cap below 1000 characters. `bcryptjs` (pure JS) is used to avoid native build problems on hosts.
 - Migrations run automatically on server boot (guarded by a Postgres advisory lock).
 - Malformed JSON / empty body on POST -> 400 VALIDATION.
+
+## M2 notes
+- Auth runs in `onRequest`, so a missing token is always 401 even when the body is malformed. The `Idempotency-Key` / `X-Clock` header checks run before body validation, so those 400s come first.
+- Domain refusals (404 for a non-refundable id, 409 INSUFFICIENT_FUNDS, 409 REFUND_EXCEEDS_SPEND) are stored under the key and replayed (see assumption 2). A 422 mismatch and every 400/401 are not stored.
+- `idempotency_keys.response_body` is `json`, not `jsonb` (migration 002): jsonb reorders keys, so replays were not byte-identical to the first response. Found by the 25-way same-key test.
+- Refund 404 covers: unknown id, another business's spend, a TOPUP, and a REFUND — all return the same body.
+- Idempotency endpoint identity for refunds includes the spend id, so one key reused against a different spend is a 422.

@@ -39,7 +39,7 @@ ledger_entries(
 
 idempotency_keys(
   business_id, key text, endpoint text, request_hash text,
-  status_code int, response_body jsonb, created_at,
+  status_code int, response_body json, created_at,
   primary key (business_id, key))
 ```
 `created_at` is stored as `timestamptz` with ms values; API formats via `toISOString()`.

@@ -4,6 +4,7 @@ import type pg from "pg";
 import type { Config } from "./config.js";
 import { AppError, errorHandler } from "./lib/errors.js";
 import { authRoutes } from "./routes/auth.js";
+import { moneyRoutes } from "./routes/money.js";
 
 export interface AppDeps {
   config: Config;
@@ -19,6 +20,7 @@ export async function buildApp({ config, pool, logger = false }: AppDeps): Promi
 
   app.get("/health", async () => ({ ok: true }));
   authRoutes(app, { pool, jwtSecret: config.jwtSecret });
+  moneyRoutes(app, { pool, jwtSecret: config.jwtSecret });
 
   return app;
 }

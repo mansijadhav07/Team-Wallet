@@ -14,11 +14,11 @@ Legend: [x] done, [ ] pending, [~] in progress. Update with every commit.
 - [x] `/health`, `/api/signup`, `/api/login` (19 tests passing)
 
 ## M2 — Money
-- [ ] `/api/wallet`
-- [ ] Ledger service: lock, seq, chain, insert
-- [ ] Idempotency (header validation, mismatch, replay)
-- [ ] `/api/topups`, `/api/spends`, `/api/spends/:id/refunds`
-- [ ] Concurrency tests (overdraft, same-key race, no chain fork)
+- [x] `/api/wallet`
+- [x] Ledger service: lock, seq, chain, insert
+- [x] Idempotency (header validation, mismatch, replay)
+- [x] `/api/topups`, `/api/spends`, `/api/spends/:id/refunds`
+- [x] Concurrency tests (overdraft, same-key race, no chain fork, concurrent refunds) — 57 tests passing
 
 ## M3 — Read APIs and integrity
 - [ ] `/api/entries/:id`, `/api/ledger`, `/api/ledger/verify`
