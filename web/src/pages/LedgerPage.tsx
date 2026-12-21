@@ -55,7 +55,7 @@ export function LedgerPage() {
           <li key={e.id} className={`entry ${e.type.toLowerCase()}`}>
             <div className="line">
               <span className="kind">{LABEL[e.type]}</span>
-              <span className="amt">{e.type === "SPEND" ? "−" : "+"}{formatINR(e.amount)}</span>
+              <span className="amt">{e.type === "SPEND" ? "-" : "+"}{formatINR(e.amount)}</span>
             </div>
             <div className="meta">
               <time dateTime={e.createdAt}>{formatIST(e.createdAt)}</time>

@@ -18,7 +18,7 @@ Source of truth for contracts. Paraphrased from the assessment brief; the PDF it
 1. Amounts are integer paise in a field named `amount`.
 2. Valid amount: integer 1..10,000,000, else `400 VALIDATION`.
 3. Types: `TOPUP`, `SPEND`, `REFUND`; amount always positive.
-4. Balance = topups − spends + refunds, computed from the ledger (no stored balance).
+4. Balance = topups - spends + refunds, computed from the ledger (no stored balance).
 5. Spend that would make balance < 0 -> `409 INSUFFICIENT_FUNDS`; must hold under concurrency.
 6. A spend can be refunded partly or fully. Refund larger than the spend -> `409 REFUND_EXCEEDS_SPEND`. Refunding a non-spend -> `404 NOT_FOUND`.
 7. Ledger entries are never updated or deleted by any code path.
@@ -40,16 +40,16 @@ Error body: `{"code": "...", "detail": "..."}`.
 
 | Method + path | Body | Success | Errors |
 |---|---|---|---|
-| GET /health | – | 200 `{ok:true}` | – |
+| GET /health | none | 200 `{ok:true}` | none |
 | POST /api/signup | businessName, email, password (8+) | 201 `{token, businessId, userId}` | 400 VALIDATION, 409 EMAIL_TAKEN |
 | POST /api/login | email, password | 200 `{token}` | 401 INVALID_CREDENTIALS (same for unknown email and wrong password) |
-| GET /api/wallet | – | 200 `{balance}` (paise) | 401 |
+| GET /api/wallet | none | 200 `{balance}` (paise) | 401 |
 | POST /api/topups | amount | 201 entry | 400, 401, 422 IDEMPOTENCY_MISMATCH |
 | POST /api/spends | amount, memo? (<=140) | 201 entry | 400, 401, 422, 409 INSUFFICIENT_FUNDS |
 | POST /api/spends/{id}/refunds | amount | 201 entry | 400, 401, 422, 404 NOT_FOUND, 409 REFUND_EXCEEDS_SPEND |
-| GET /api/entries/{id} | – | 200 entry | 401, 404 NOT_FOUND |
-| GET /api/ledger?day= | – | 200 `{day, entries}` | 400, 401 |
-| GET /api/ledger/verify?day= | – | 200 `{day, ok, count, lastDigest, firstBadEntryId}` | 400, 401 |
+| GET /api/entries/{id} | none | 200 entry | 401, 404 NOT_FOUND |
+| GET /api/ledger?day= | none | 200 `{day, entries}` | 400, 401 |
+| GET /api/ledger/verify?day= | none | 200 `{day, ok, count, lastDigest, firstBadEntryId}` | 400, 401 |
 
 - `entries` ordered by `seq` ascending; `day` defaults to today in IST (also for verify).
 - `lastDigest` = digest of the last entry that day, or the genesis digest if none. `firstBadEntryId` = id of the first bad entry, else `null`.

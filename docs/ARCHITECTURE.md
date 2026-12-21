@@ -47,7 +47,7 @@ Digest is computed in the app from the same ms-precise value that is stored and 
 
 ## Write path (topup / spend / refund)
 Single transaction:
-1. `SELECT id FROM businesses WHERE id=$1 FOR UPDATE` — serialises all writes for that business.
+1. `SELECT id FROM businesses WHERE id=$1 FOR UPDATE`, serialises all writes for that business.
 2. Look up `(business_id, key)` in `idempotency_keys`: same endpoint+hash -> return stored status/body; otherwise `422 IDEMPOTENCY_MISMATCH`.
 3. Domain check: spend -> balance (`SUM` over ledger) >= amount; refund -> spend exists in this business and is type SPEND, else 404; sum of prior refunds + amount <= spend amount, else 409.
 4. Read last entry for `(business_id, day)` -> `seq+1`, `previousDigest` (or genesis).

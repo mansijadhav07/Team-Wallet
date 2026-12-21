@@ -19,19 +19,19 @@ Node + TypeScript + Fastify, raw SQL on PostgreSQL, React + Vite web. Postgres c
 
 ## Assumptions (no reply from assessors yet)
 Questions have been/are to be emailed to om@legatio.co; these defaults apply until answered.
-1. **ASSUMPTION — refund limit is cumulative:** total refunds of one spend may not exceed the spend amount (partial refunds allowed, repeated).
-2. **ASSUMPTION — replay of errors:** the stored response for a key is replayed for 201, 404 and 409 outcomes. 400 and 401 are not stored, so a client can fix the request and reuse the key. A key first used with an invalid body is therefore not "burned".
-3. **ASSUMPTION — amount parsing:** an amount is valid only if the JSON value is a number that is a safe integer in 1..10,000,000. `100.0` parses to `100` in JSON and is accepted; `"100"`, `100.5`, `true`, `null` are rejected with 400 VALIDATION.
-4. **ASSUMPTION — X-Clock on GET:** `GET /api/ledger` and `/api/ledger/verify` use X-Clock for the default day too, if present. An invalid X-Clock returns 400 VALIDATION. X-Clock with sub-millisecond digits or an offset is converted to UTC and truncated to ms.
-5. **ASSUMPTION — check order:** 401 -> 400 (key/body) -> idempotency lookup -> 404 -> 409.
-6. **ASSUMPTION — idempotency "same body":** compared on the parsed, validated body (`amount`, `memo`) so key order and whitespace do not matter. Missing memo and `memo: null` are treated as equal. Endpoint identity for refunds includes the spend id.
-7. **ASSUMPTION — memo:** string up to 140 characters (counted as JS string length); empty string stored as given; null/absent stored as null. Memo is not allowed on topups/refunds (ignored).
-8. **ASSUMPTION — email:** compared case-insensitively, trimmed; basic format check.
-9. **ASSUMPTION — X-Clock may be in the past or future;** entries within a day are ordered by `seq` (insert order), not by `createdAt`, so a back-dated clock can create a createdAt earlier than the previous entry's. Chain integrity depends on seq only.
-10. **ASSUMPTION — verify limits:** a deleted *last* entry of a day cannot be detected from the chain alone (nothing follows it); verify reports only what the stored data shows. Deleting a middle entry or swapping order is detected via seq/previousDigest mismatch.
-11. **ASSUMPTION — refund of a refund / topup / other business's spend:** 404 NOT_FOUND.
-12. **ASSUMPTION — logout** is client-side (token discarded); tokens are stateless JWTs with a 24h expiry.
-13. **ASSUMPTION — `/api/ledger` `day` invalid format** (not `YYYY-MM-DD` or not a real date) returns 400 VALIDATION.
+1. **ASSUMPTION: refund limit is cumulative.** Total refunds of one spend may not exceed the spend amount (partial refunds allowed, repeated).
+2. **ASSUMPTION: replay of errors.** The stored response for a key is replayed for 201, 404 and 409 outcomes. 400 and 401 are not stored, so a client can fix the request and reuse the key. A key first used with an invalid body is therefore not "burned".
+3. **ASSUMPTION: amount parsing.** An amount is valid only if the JSON value is a number that is a safe integer in 1..10,000,000. `100.0` parses to `100` in JSON and is accepted; `"100"`, `100.5`, `true`, `null` are rejected with 400 VALIDATION.
+4. **ASSUMPTION: X-Clock on GET.** `GET /api/ledger` and `/api/ledger/verify` use X-Clock for the default day too, if present. An invalid X-Clock returns 400 VALIDATION. X-Clock with sub-millisecond digits or an offset is converted to UTC and truncated to ms.
+5. **ASSUMPTION: check order.** 401 -> 400 (key/body) -> idempotency lookup -> 404 -> 409.
+6. **ASSUMPTION: idempotency "same body".** Compared on the parsed, validated body (`amount`, `memo`) so key order and whitespace do not matter. Missing memo and `memo: null` are treated as equal. Endpoint identity for refunds includes the spend id.
+7. **ASSUMPTION: memo.** String up to 140 characters (counted as Unicode characters, so an emoji counts once); empty string stored as given; null/absent stored as null. Memo is not allowed on topups/refunds (ignored).
+8. **ASSUMPTION: email.** Compared case-insensitively, trimmed; basic format check.
+9. **ASSUMPTION: X-Clock may be in the past or future;** entries within a day are ordered by `seq` (insert order), not by `createdAt`, so a back-dated clock can create a createdAt earlier than the previous entry's. Chain integrity depends on seq only.
+10. **ASSUMPTION: verify limits.** A deleted *last* entry of a day cannot be detected from the chain alone (nothing follows it); verify reports only what the stored data shows. Deleting a middle entry or swapping order is detected via seq/previousDigest mismatch.
+11. **ASSUMPTION: refund of a refund / topup / other business's spend.** 404 NOT_FOUND.
+12. **ASSUMPTION: logout** is client-side (token discarded); tokens are stateless JWTs with a 24h expiry.
+13. **ASSUMPTION: `/api/ledger` `day` invalid format** (not `YYYY-MM-DD` or not a real date) returns 400 VALIDATION.
 
 ## Failed approaches
 (filled in as they happen)
@@ -41,7 +41,7 @@ Claude Code (Anthropic) was used for planning, scaffolding, writing code and tes
 
 ## M1 notes
 - **Local DB port is 5433, not 5432.** Port 5432 was already taken by another Docker container on the dev machine, so `docker-compose.yml` maps host 5433 -> container 5432.
-- **ASSUMPTION — login with a missing/non-string field** returns 400 VALIDATION (the spec lists only 401 for login); wrong or unknown credentials return 401 INVALID_CREDENTIALS.
+- **ASSUMPTION: login with a missing/non-string field** returns 400 VALIDATION (the spec lists only 401 for login); wrong or unknown credentials return 401 INVALID_CREDENTIALS.
 - Passwords are SHA-256 pre-hashed before bcrypt (cost 10) because bcrypt ignores everything after 72 bytes; this removes any length cap below 1000 characters. `bcryptjs` (pure JS) is used to avoid native build problems on hosts.
 - Migrations run automatically on server boot (guarded by a Postgres advisory lock).
 - Malformed JSON / empty body on POST -> 400 VALIDATION.
@@ -50,7 +50,7 @@ Claude Code (Anthropic) was used for planning, scaffolding, writing code and tes
 - Auth runs in `onRequest`, so a missing token is always 401 even when the body is malformed. The `Idempotency-Key` / `X-Clock` header checks run before body validation, so those 400s come first.
 - Domain refusals (404 for a non-refundable id, 409 INSUFFICIENT_FUNDS, 409 REFUND_EXCEEDS_SPEND) are stored under the key and replayed (see assumption 2). A 422 mismatch and every 400/401 are not stored.
 - `idempotency_keys.response_body` is `json`, not `jsonb` (migration 002): jsonb reorders keys, so replays were not byte-identical to the first response. Found by the 25-way same-key test.
-- Refund 404 covers: unknown id, another business's spend, a TOPUP, and a REFUND — all return the same body.
+- Refund 404 covers: unknown id, another business's spend, a TOPUP, and a REFUND, all return the same body.
 - Idempotency endpoint identity for refunds includes the spend id, so one key reused against a different spend is a 422.
 
 ## M3 notes

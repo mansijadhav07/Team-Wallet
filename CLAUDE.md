@@ -1,4 +1,4 @@
-# CLAUDE.md — Team Wallet project instructions
+# CLAUDE.md: Team Wallet project instructions
 
 Read this file, `TASKS.md` and `DECISIONS.md` at the start of every session before doing anything.
 
