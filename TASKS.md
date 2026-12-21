@@ -30,9 +30,16 @@ Legend: [x] done, [ ] pending, [~] in progress. Update with every commit.
 - [x] One-action-one-idempotency-key, clean switching on logout
 - [x] Error messages, a11y, 360px layout (10 browser e2e checks + 10 unit tests passing)
 
+## M4b: Design, devices, SEO
+- [x] Flat redesign, standard control sizes, no em dashes anywhere
+- [x] iOS: 16px inputs and 44px targets on touch, safe-area insets, apple meta tags and icons
+- [x] Responsive checks on 11 device profiles (320 to 2560 px)
+- [x] Technical SEO: meta, canonical, hreflang, Open Graph, JSON-LD, robots.txt, sitemap.xml, manifest, headers
+- [x] Location SEO: en-IN, geo.region IN, areaServed India, INR and IST copy
+
 ## M5: Ship
-- [ ] Compliance audit against docs/REQUIREMENTS.md
-- [ ] Full test run
+- [x] Compliance audit against docs/REQUIREMENTS.md (see docs/COMPLIANCE.md)
+- [x] Full test run (102 API, 10 web unit, e2e and responsive browser checks)
 - [ ] **Ask user**: push to GitHub, deploy API/web/DB
 - [ ] Live smoke test, README URLs, final DECISIONS.md
 - [ ] Submission email (user sends): API URL, web URL, repo URL, final SHA

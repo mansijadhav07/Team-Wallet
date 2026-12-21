@@ -22,3 +22,7 @@ Signup/login/logout; Indian formatting; spend double-click -> one entry; offline
 
 ## Acceptance
 All automated tests pass; compliance audit against docs/REQUIREMENTS.md complete; live smoke test passes against deployed URLs.
+
+## Browser checks (automated, `web/e2e/`)
+- `e2e.mjs`: signup, keyboard-only top-up, Indian formatting, double-click Pay sends one request, lost reply then retry reuses the key, plain-words errors, ledger Verified and IST, refund refusal and success, clean switching (every DOM change after logout inspected), labelled inputs.
+- `responsive.mjs`: 11 device profiles from 320 px to 2560 px (iPhone SE, Android, iPhone 14 and Pro Max, iPhone landscape, iPad portrait and Pro, laptop, desktop, Full HD, ultrawide). Asserts no horizontal overflow on login, wallet and ledger (with a refund form open), inputs 16px or larger and buttons 44px or taller on touch devices (stops iOS zoom on focus), compact controls (36px) on desktop, `lang="en-IN"`, and `noindex` on logged-in screens.

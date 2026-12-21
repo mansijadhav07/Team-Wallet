@@ -1,12 +1,76 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Team Wallet</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Team Wallet: prepaid business wallet with a tamper-evident ledger (India, INR)</title>
+    <meta name="description" content="Team Wallet is a prepaid wallet for businesses in India. Add money in rupees, pay from the balance, refund payments, and check each day's ledger for tampering. Days follow India Standard Time." />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#23406b" />
+    <meta name="color-scheme" content="light" />
+
+    <!-- Location signals: this product is for India (INR, IST). Lines holding __SITE_URL__ are dropped at build time when VITE_SITE_URL is not set. -->
+    <meta http-equiv="content-language" content="en-IN" />
+    <meta name="geo.region" content="IN" />
+    <meta name="geo.placename" content="India" />
+    <link rel="canonical" href="__SITE_URL__/" />
+    <link rel="alternate" hreflang="en-IN" href="__SITE_URL__/" />
+    <link rel="alternate" hreflang="x-default" href="__SITE_URL__/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Team Wallet" />
+    <meta property="og:title" content="Team Wallet: prepaid business wallet with a tamper-evident ledger" />
+    <meta property="og:description" content="Add money in rupees, pay from the balance, refund payments, and verify each day's ledger. Built for businesses in India." />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:image" content="__SITE_URL__/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Team Wallet, a prepaid business wallet for India" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Team Wallet: prepaid business wallet with a tamper-evident ledger" />
+    <meta name="twitter:description" content="Add money in rupees, pay from the balance, refund payments, and verify each day's ledger." />
+    <meta name="twitter:image" content="__SITE_URL__/og-image.png" />
+
+    <!-- iOS: home-screen install, status bar, icon -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Team Wallet" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Team Wallet",
+        "url": "__SITE_URL__/",
+        "description": "A prepaid wallet for businesses in India. Add money in rupees, pay from the balance, refund payments, and verify each day's ledger with a SHA-256 digest chain.",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Any, in a web browser",
+        "inLanguage": "en-IN",
+        "areaServed": { "@type": "Country", "name": "India" },
+        "featureList": [
+          "Top up a prepaid balance in INR",
+          "Pay from the balance with an optional note",
+          "Refund payments in part or in full",
+          "Daily ledger with tamper detection, days in India Standard Time"
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:40rem;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif">
+        <h1>Team Wallet</h1>
+        <p>A prepaid wallet for businesses in India. Add money in rupees, pay from the balance, refund payments, and check each day's ledger for tampering. Days follow India Standard Time (IST).</p>
+        <p>Team Wallet needs JavaScript. Please turn it on in your browser to log in.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

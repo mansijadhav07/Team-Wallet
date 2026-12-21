@@ -22,18 +22,21 @@ cd ../web && npm install && npm run dev            # http://localhost:5173
 ## Tests
 ```bash
 docker compose up -d db
-cd api && npm test            # 92 API tests against a real Postgres (concurrency, idempotency, tamper, tenancy)
+cd api && npm test            # 102 API tests against a real Postgres (concurrency, idempotency, tamper, tenancy)
 cd web && npm test            # unit tests: money formatting, IST days, idempotency-key guard
 ```
 Browser end-to-end checks (double-click, lost-reply retry, clean switching, 360 px, keyboard) drive a real Chrome:
 ```bash
 # terminal 1: cd api && DATABASE_URL=postgres://wallet:wallet@localhost:5433/wallet JWT_SECRET=dev-secret-dev-secret-1234 npm run dev
 # terminal 2: cd web && npm run dev
-# terminal 3: cd web && npm run e2e      # set CHROME_PATH if Chrome is not at the macOS default
+# terminal 3: cd web && npm run e2e              # functional flows
+#             cd web && npm run e2e:responsive   # 11 device sizes, iOS checks, screenshots in web/e2e/shots
+# set CHROME_PATH if Chrome is not at the macOS default
 ```
 
 ## Environment variables (set in the host, never committed)
-`DATABASE_URL`, `JWT_SECRET`, `PORT`, `CORS_ORIGIN` (api); `VITE_API_URL` (web).
+`DATABASE_URL`, `JWT_SECRET`, `PORT`, `CORS_ORIGIN` (api); `VITE_API_URL`, `VITE_SITE_URL` (web).
+`VITE_SITE_URL` is the public web address (for example `https://team-wallet.vercel.app`). It fills the canonical, hreflang and social URLs and generates `sitemap.xml`; if it is unset those tags are left out.
 
 ## How overdrafts are prevented
 Every money write runs in one DB transaction that first locks the business row (`SELECT … FOR UPDATE`). Writes for one business therefore run one at a time: the balance is computed from the ledger *after* acquiring the lock, so two simultaneous spends can never both see the same old balance. Unique constraints on `(business_id, day, seq)` and `(business_id, day, previous_digest)` back this up and make a chain fork impossible.
