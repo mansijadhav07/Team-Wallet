@@ -26,9 +26,9 @@ Legend: [x] done, [ ] pending, [~] in progress. Update with every commit.
 - [x] Tenant isolation tests (92 tests passing)
 
 ## M4 — Frontend
-- [ ] Auth screens, wallet screen, ledger screen, refunds
-- [ ] One-action-one-idempotency-key, clean switching on logout
-- [ ] Error messages, a11y, 360px layout
+- [x] Auth screens, wallet screen, ledger screen, refunds
+- [x] One-action-one-idempotency-key, clean switching on logout
+- [x] Error messages, a11y, 360px layout (10 browser e2e checks + 10 unit tests passing)
 
 ## M5 — Ship
 - [ ] Compliance audit against docs/REQUIREMENTS.md

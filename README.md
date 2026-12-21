@@ -22,7 +22,14 @@ cd ../web && npm install && npm run dev            # http://localhost:5173
 ## Tests
 ```bash
 docker compose up -d db
-cd api && npm test
+cd api && npm test            # 92 API tests against a real Postgres (concurrency, idempotency, tamper, tenancy)
+cd web && npm test            # unit tests: money formatting, IST days, idempotency-key guard
+```
+Browser end-to-end checks (double-click, lost-reply retry, clean switching, 360 px, keyboard) drive a real Chrome:
+```bash
+# terminal 1: cd api && DATABASE_URL=postgres://wallet:wallet@localhost:5433/wallet JWT_SECRET=dev-secret-dev-secret-1234 npm run dev
+# terminal 2: cd web && npm run dev
+# terminal 3: cd web && npm run e2e      # set CHROME_PATH if Chrome is not at the macOS default
 ```
 
 ## Environment variables (set in the host, never committed)

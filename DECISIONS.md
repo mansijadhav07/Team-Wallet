@@ -59,3 +59,13 @@ Claude Code (Anthropic) was used for planning, scaffolding, writing code and tes
 - Deleting the **last** entry of a day is undetectable from the day's chain alone (see assumption 10); a test documents this limit rather than hiding it.
 - `day` query values are validated strictly (`2026-02-30`, `2026-1-1`, timestamps, empty string are all 400).
 - `/api/ledger` and `/verify` return the `day` they used, including the IST default.
+
+## M4 notes (frontend)
+- **No router library.** Two tabs (Wallet / Ledger) held in state; the app is a single page, so Vercel needs no rewrite rules.
+- **One action = one Idempotency-Key** (`web/src/lib/actionGuard.ts`): a second submit while one is in flight is ignored; the key is reused if the reply was lost (network failure) and the form is unchanged; once the server answers (success or refusal) the next submit gets a fresh key. The API client also retries network failures twice automatically with the same key.
+- **Clean switching:** login and logout cancel in-flight requests, clear the whole TanStack Query cache, and change a session id that (a) prefixes every query key and (b) is the React `key` of the whole app, so no component state survives. A browser test records every DOM change after logout and asserts none contains the previous business's data.
+- **Amounts typed in rupees** are converted to integer paise by string parsing (`"19.99"` -> `1999`), never through floating point. At most 2 decimals; 0.01 to 1,00,000.00.
+- **Token stored in `sessionStorage`** (cleared when the tab closes). Trade-off: simple and fine for this scope; an httpOnly cookie would resist XSS better but needs CSRF handling and a same-site deployment.
+- **Ledger display:** the API returns entries by seq ascending; the UI reverses them for "newest first". Entries are cards, not a table, so they fit 360 px without sideways scrolling.
+- **Refund form** does not pre-compute "remaining refundable": the API is the single source of truth and its refusal is shown in plain words.
+- **Browser tests** use `playwright-core` driving the locally installed Chrome (no browser download).
