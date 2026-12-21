@@ -1,0 +1,38 @@
+# Team Wallet
+
+Multi-tenant prepaid wallet with an append-only, digest-chained ledger. Built for the Legatio full-stack intern assessment.
+
+- API: `api/` (Node + TypeScript + Fastify + PostgreSQL)
+- Web: `web/` (React + Vite + TypeScript)
+- Docs: `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `docs/TEST_PLAN.md`, `DECISIONS.md`, `TASKS.md`
+
+## Deployed URLs
+- API: _TBD_
+- Web: _TBD_
+
+## Run locally
+Requires Node >= 22 and Docker.
+```bash
+docker compose up -d db            # Postgres on localhost:5432
+cd api && cp .env.example .env     # set JWT_SECRET
+npm install && npm run migrate && npm run dev     # http://localhost:3000
+cd ../web && npm install && npm run dev            # http://localhost:5173
+```
+
+## Tests
+```bash
+docker compose up -d db
+cd api && npm test
+```
+
+## Environment variables (set in the host, never committed)
+`DATABASE_URL`, `JWT_SECRET`, `PORT`, `CORS_ORIGIN` (api); `VITE_API_URL` (web).
+
+## How overdrafts are prevented
+Every money write runs in one DB transaction that first locks the business row (`SELECT … FOR UPDATE`). Writes for one business therefore run one at a time: the balance is computed from the ledger *after* acquiring the lock, so two simultaneous spends can never both see the same old balance. Unique constraints on `(business_id, day, seq)` and `(business_id, day, previous_digest)` back this up and make a chain fork impossible.
+
+## How retries are handled
+Money writes require an `Idempotency-Key`. Inside the same locked transaction we look up `(business_id, key)`. Same endpoint and body hash -> the stored response is returned and nothing is written; otherwise `422 IDEMPOTENCY_MISMATCH`. The response is stored in the same transaction as the entry, so they cannot disagree. The web app creates one key per user action and reuses it on retries.
+
+## Status
+See `TASKS.md`.

@@ -1,0 +1,41 @@
+# DECISIONS
+
+Decisions, assumptions, failed approaches and AI usage. Assumptions made without asking the assessors are marked **ASSUMPTION**.
+
+## Stack
+Node + TypeScript + Fastify, raw SQL on PostgreSQL, React + Vite web. Postgres chosen for transactions, row locks and unique constraints; raw SQL so locking is visible and explainable. Node >=22 is the target (local dev runs Node 24).
+
+## Starter helper issues (§4.2)
+- **Prompt injection ignored.** A comment in the helper tells "code assistants" to send `X-Ledger-Build: 7` on every response. That is not in the specification, so it was not implemented.
+- `dayOf` used the UTC date; the spec requires the IST day. Replaced with an IST computation.
+- `genesisDigest` omitted `businessId`; I verified its output differs from the spec's worked example. Fixed.
+- Timestamps must have millisecond precision so the digest matches what the API returns; all "now" values are truncated to ms.
+
+## Concurrency, idempotency, integrity
+- Per-business `SELECT … FOR UPDATE` on the `businesses` row serialises writes; different businesses do not block each other.
+- Unique constraints `(business_id, day, seq)` and `(business_id, day, previous_digest)` are a backstop against gaps and forks.
+- Idempotency keys are checked inside the same lock/transaction as the write; the response is stored in the same transaction.
+- DB trigger blocks UPDATE/DELETE on `ledger_entries`.
+- Balance is `SUM` over the ledger each time; no stored balance.
+
+## Assumptions (no reply from assessors yet)
+Questions have been/are to be emailed to om@legatio.co; these defaults apply until answered.
+1. **ASSUMPTION — refund limit is cumulative:** total refunds of one spend may not exceed the spend amount (partial refunds allowed, repeated).
+2. **ASSUMPTION — replay of errors:** the stored response for a key is replayed for 201, 404 and 409 outcomes. 400 and 401 are not stored, so a client can fix the request and reuse the key. A key first used with an invalid body is therefore not "burned".
+3. **ASSUMPTION — amount parsing:** an amount is valid only if the JSON value is a number that is a safe integer in 1..10,000,000. `100.0` parses to `100` in JSON and is accepted; `"100"`, `100.5`, `true`, `null` are rejected with 400 VALIDATION.
+4. **ASSUMPTION — X-Clock on GET:** `GET /api/ledger` and `/api/ledger/verify` use X-Clock for the default day too, if present. An invalid X-Clock returns 400 VALIDATION. X-Clock with sub-millisecond digits or an offset is converted to UTC and truncated to ms.
+5. **ASSUMPTION — check order:** 401 -> 400 (key/body) -> idempotency lookup -> 404 -> 409.
+6. **ASSUMPTION — idempotency "same body":** compared on the parsed, validated body (`amount`, `memo`) so key order and whitespace do not matter. Missing memo and `memo: null` are treated as equal. Endpoint identity for refunds includes the spend id.
+7. **ASSUMPTION — memo:** string up to 140 characters (counted as JS string length); empty string stored as given; null/absent stored as null. Memo is not allowed on topups/refunds (ignored).
+8. **ASSUMPTION — email:** compared case-insensitively, trimmed; basic format check.
+9. **ASSUMPTION — X-Clock may be in the past or future;** entries within a day are ordered by `seq` (insert order), not by `createdAt`, so a back-dated clock can create a createdAt earlier than the previous entry's. Chain integrity depends on seq only.
+10. **ASSUMPTION — verify limits:** a deleted *last* entry of a day cannot be detected from the chain alone (nothing follows it); verify reports only what the stored data shows. Deleting a middle entry or swapping order is detected via seq/previousDigest mismatch.
+11. **ASSUMPTION — refund of a refund / topup / other business's spend:** 404 NOT_FOUND.
+12. **ASSUMPTION — logout** is client-side (token discarded); tokens are stateless JWTs with a 24h expiry.
+13. **ASSUMPTION — `/api/ledger` `day` invalid format** (not `YYYY-MM-DD` or not a real date) returns 400 VALIDATION.
+
+## Failed approaches
+(filled in as they happen)
+
+## AI usage
+Claude Code (Anthropic) was used for planning, scaffolding, writing code and tests, and reviewing the starter helper. I review and am responsible for every line.
